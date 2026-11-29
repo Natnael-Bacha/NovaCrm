@@ -17,6 +17,10 @@ class DeleteUserRequest extends FormRequest
         $user = $this->route('user');
 
         return [
+            'current_password' => [
+                'required',
+                'current_password',
+            ],
             'new_agent' => [
                 Rule::requiredIf(fn () => $user->leads()->exists()),
                 'nullable',

@@ -2,16 +2,19 @@
 
 use App\Http\Controllers\ActionController;
 use App\Http\Controllers\ActionControllerGet;
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AgentControllerGet;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CollectorControllerGet;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DealController;
 use App\Http\Controllers\DealControllerGet;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadControllerGet;
+use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectControllerGet;
+use App\Http\Controllers\RoleChangeRequestController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UnitControllerGet;
 use App\Http\Controllers\UserController;
@@ -23,6 +26,18 @@ Route::get('/', [AuthController::class, 'showLoginPage'])
 
 Route::middleware(['auth', 'role:admin'])->controller(DashboardController::class)->group(function () {
     Route::get('/admin/dashboard', 'index')->name('adminDashboard');
+    Route::get('/admin/activity-log', [ActivityLogController::class, 'index'])->name('admin.activity-log');
+});
+
+Route::middleware(['auth', 'role:admin'])->controller(RoleChangeRequestController::class)->group(function () {
+    Route::get('/admin/role-change-requests', 'adminIndex')->name('admin.role-change-requests.index');
+    Route::put('/admin/role-change-requests/{roleChangeRequest}/approve', 'approve')->name('admin.role-change-requests.approve');
+    Route::put('/admin/role-change-requests/{roleChangeRequest}/reject', 'reject')->name('admin.role-change-requests.reject');
+});
+
+Route::middleware(['auth', 'role:supervisor'])->controller(RoleChangeRequestController::class)->group(function () {
+    Route::get('/supervisor/role-change-requests', 'supervisorIndex')->name('supervisor.role-change-requests.index');
+    Route::post('/supervisor/role-change-requests', 'store')->name('supervisor.role-change-requests.store');
 });
 
 // User Controllers
@@ -30,9 +45,10 @@ Route::middleware(['auth', 'role:admin'])->controller(UserController::class)->gr
 
     Route::post('/createUser', 'createUser')->name('createUser');
     Route::put('/updateUser/{user}', 'updateUser')->name('updateUser');
-    
+
     Route::put('/updateRole/{user}', 'updateRole')->name('updateRole');
     Route::put('/deleteUser/{user}', 'deleteUser')->name('deleteUser');
+    Route::put('/deleteInactiveUser/{user}', 'deleteInactiveUser')->name('deleteInactiveUser');
     Route::put('/changeSupervisors', 'changeSupervisors')->name('changeSupervisors');
 });
 
@@ -48,6 +64,11 @@ Route::middleware('guest')->controller(AuthController::class)->group(function ()
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::middleware('auth')->controller(PasswordChangeController::class)->group(function () {
+    Route::get('/password/change', 'edit')->name('password.change');
+    Route::put('/password/change', 'update')->name('password.change.update');
+});
 
 // Lead Controllers
 Route::middleware(['auth', 'role:admin,supervisor'])->controller(LeadControllerGet::class)->group(function () {

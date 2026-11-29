@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\RecordRoleChange;
+use App\Actions\RecordTeamActivity;
 use App\Http\Requests\ChangeSupervisorRequest;
 use App\Http\Requests\DeleteUserRequest;
 use App\Http\Requests\StoreUserRequest;
@@ -29,9 +31,16 @@ class UserController extends Controller
 
         $validated['password'] = Hash::make($validated['password']);
 
-        User::create($validated);
+        $user = DB::transaction(function () use ($validated) {
+            $user = User::create($validated);
+            app(RecordTeamActivity::class)($user, 'registration', 'Team member registered');
 
-        return back()->with('success', 'User created successfully.');
+            return $user;
+        });
+
+        $user->sendEmailVerificationNotification();
+
+        return back()->with('success', 'User created successfully. A verification email has been sent.');
     }
 
     public function updateRole(UpdateUserRoleRequest $request, User $user)
@@ -53,19 +62,17 @@ class UserController extends Controller
             }
         }
 
-        if ($validated['role'] !== 'agent') {
+        DB::transaction(function () use ($user, $validated) {
+            $previousRole = $user->role;
+            $attributes = ['role' => $validated['role']];
 
-            $user->update([
-                'role' => $validated['role'],
-                'supervisor_id' => null,
-            ]);
+            $attributes['supervisor_id'] = $validated['role'] === 'agent'
+                ? $validated['supervisor_id']
+                : null;
 
-            return redirect()->back()->with('success', 'Role updated successfully');
-        }
-
-        $user->update([
-            'role' => $validated['role'],
-        ]);
+            $user->update($attributes);
+            app(RecordRoleChange::class)($user, $previousRole);
+        });
 
         return redirect()->back()->with('success', 'Role updated successfully');
     }
@@ -75,6 +82,7 @@ class UserController extends Controller
         $this->authorize('update', $user);
 
         $validated = $request->validated();
+        unset($validated['current_password']);
 
         if (($validated['role'] ?? null) !== 'agent') {
             $validated['supervisor_id'] = null;
@@ -86,7 +94,12 @@ class UserController extends Controller
             unset($validated['password']);
         }
 
-        $user->update($validated);
+        DB::transaction(function () use ($user, $validated) {
+            $previousRole = $user->role;
+
+            $user->update($validated);
+            app(RecordRoleChange::class)($user, $previousRole);
+        });
 
         return back()->with('success', 'User updated successfully.');
     }
@@ -121,6 +134,7 @@ class UserController extends Controller
 
             DB::transaction(function () use ($user, $request) {
                 $user->leads()->update(['agent_id' => $request->new_agent]);
+                app(RecordTeamActivity::class)($user, 'removal', 'Team member removed');
                 $user->delete();
             });
 
@@ -134,7 +148,10 @@ class UserController extends Controller
             return redirect()->back()->with('success', 'User deleted and leads reassigned successfully');
         }
 
-        $user->delete();
+        DB::transaction(function () use ($user) {
+            app(RecordTeamActivity::class)($user, 'removal', 'Team member removed');
+            $user->delete();
+        });
 
         if ($isAjax) {
             return response()->json([
@@ -146,21 +163,44 @@ class UserController extends Controller
         return redirect()->back()->with('success', 'User deleted successfully');
     }
 
+    public function deleteInactiveUser(DeleteUserRequest $request, User $user)
+    {
+        $this->authorize('delete', $user);
+
+        if (! $user->isInactiveForThreeMonths()) {
+            $message = 'Only team members inactive for at least 3 months can be removed with this action.';
+
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['error' => $message], 422);
+            }
+
+            return redirect()->back()->with('error', $message);
+        }
+
+        return $this->deleteUser($request, $user);
+    }
+
     public function changeSupervisors(ChangeSupervisorRequest $request)
     {
 
         $this->authorize('changeSupervisor', User::class);
         $validated = $request->validated();
 
-        User::where('supervisor_id', $validated['old_supervisor'])
-            ->update([
-                'supervisor_id' => $validated['new_supervisor'],
-            ]);
+        DB::transaction(function () use ($validated) {
+            User::where('supervisor_id', $validated['old_supervisor'])
+                ->update([
+                    'supervisor_id' => $validated['new_supervisor'],
+                ]);
 
-        User::findOrFail($validated['old_supervisor'])
-            ->update([
+            $supervisor = User::findOrFail($validated['old_supervisor']);
+            $previousRole = $supervisor->role;
+
+            $supervisor->update([
                 'role' => $validated['new_role'],
             ]);
+
+            app(RecordRoleChange::class)($supervisor, $previousRole);
+        });
 
         return redirect()
             ->route('team.index')

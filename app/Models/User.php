@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +22,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'role',
     'supervisor_id',
     'monthly_target',
+    'must_change_password',
 ])]
 
 #[Hidden([
@@ -29,7 +32,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'remember_token',
 ])]
 
-class User extends Authenticatable implements PasskeyUser
+class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
@@ -39,7 +42,17 @@ class User extends Authenticatable implements PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'must_change_password' => 'boolean',
         ];
+    }
+
+    public function isInactiveForThreeMonths(): bool
+    {
+        $lastActivityAt = $this->last_login_at ?? $this->created_at;
+
+        return $lastActivityAt !== null
+            && CarbonImmutable::parse($lastActivityAt)->lte(now()->subMonths(3));
     }
 
     public function supervisor(): BelongsTo

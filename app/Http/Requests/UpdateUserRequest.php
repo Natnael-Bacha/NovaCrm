@@ -16,14 +16,17 @@ class UpdateUserRequest extends FormRequest
     {
         $this->merge(
             collect($this->all())
-                ->map(fn ($value) => is_string($value) ? strip_tags(trim($value)) : $value)
+                ->map(fn ($value, $key) => is_string($value) && $key !== 'current_password'
+                    ? strip_tags(trim($value))
+                    : $value
+                )
                 ->toArray()
         );
     }
 
     public function rules(): array
     {
-        $user = $this->route('id');
+        $user = $this->route('user');
 
         return [
 
@@ -62,6 +65,11 @@ class UpdateUserRequest extends FormRequest
                 'string',
                 'min:8',
                 'confirmed',
+            ],
+
+            'current_password' => [
+                'required',
+                'current_password',
             ],
         ];
     }

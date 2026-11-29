@@ -563,13 +563,14 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full" style="min-width: 900px;">
+                <table class="w-full" style="min-width: 1100px;">
                     <thead class="bg-gray-50">
                         <tr>
                             <th class="px-4 py-3 md:px-6 md:py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Name</th>
                             <th class="px-4 py-3 md:px-6 md:py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Email</th>
                             <th class="px-4 py-3 md:px-6 md:py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Role</th>
                             <th class="px-4 py-3 md:px-6 md:py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Target</th>
+                            <th class="px-4 py-3 md:px-6 md:py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Last Login</th>
                             <th class="px-4 py-3 md:px-6 md:py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Supervisor</th>
                             <th class="px-4 py-3 md:px-6 md:py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Assigned Agents</th>
                             <th class="px-4 py-3 md:px-6 md:py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
@@ -585,7 +586,13 @@
                                     @csrf
                                     @method('PUT')
                                     <div class="role-select-wrapper">
-                                        <select name="role" onchange="this.form.submit()">
+                                        <select
+                                            name="role"
+                                            data-current-role="{{ $team->role }}"
+                                            data-user-id="{{ $team->id }}"
+                                            data-action="{{ route('updateRole', $team->id) }}"
+                                            onchange="requestRoleChange(this)"
+                                        >
                                             <option value="admin" {{ $team->role == 'admin' ? 'selected' : '' }}>Admin</option>
                                             <option value="supervisor" {{ $team->role == 'supervisor' ? 'selected' : '' }}>Supervisor</option>
                                             <option value="agent" {{ $team->role == 'agent' ? 'selected' : '' }}>Agent</option>
@@ -596,6 +603,12 @@
                             </td>
                             <td class="px-4 py-3 md:px-6 md:py-4">
                                 <span class="font-medium">{{ $team->monthly_target ?? 0 }}</span>
+                            </td>
+                            <td class="px-4 py-3 md:px-6 md:py-4 text-sm text-gray-600">
+                                {{ $team->last_login_at?->format('M j, Y H:i') ?? 'Never logged in' }}
+                                @if($team->isInactiveForThreeMonths())
+                                <span class="mt-1 block text-xs font-medium text-red-600">Inactive 3+ months</span>
+                                @endif
                             </td>
                             <td class="px-4 py-3 md:px-6 md:py-4">
                                 @if($team->supervisor)
@@ -642,12 +655,22 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                         </svg>
                                     </button>
+                                    @if($team->isInactiveForThreeMonths())
+                                    <button
+                                        type="button"
+                                        onclick="confirmDelete({{ $team->id }}, '{{ $team->full_name }}', {{ $team->leads()->exists() ? 'true' : 'false' }}, '{{ route('deleteInactiveUser', $team) }}')"
+                                        class="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+                                        title="Remove member inactive for at least 3 months"
+                                    >
+                                        Remove inactive
+                                    </button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="text-center py-10 text-gray-400">No team members yet</td>
+                            <td colspan="8" class="text-center py-10 text-gray-400">No team members yet</td>
                         </tr>
                         @endforelse
                     </tbody>
@@ -656,6 +679,63 @@
 
             <!-- Pagination -->
           {{ $teams->links('vendor.pagination.custom') }}
+
+        <!-- ROLE CHANGE CONFIRMATION MODAL -->
+        <div class="modal-overlay" id="roleChangeModal">
+            <div class="modal-content">
+                <div class="modal-header flex justify-between items-center">
+                    <div>
+                        <h2 class="modal-title">Confirm Role Change</h2>
+                        <p class="modal-subtitle" id="roleChangeSubtitle">Assign a supervisor before authorizing this change</p>
+                    </div>
+                    <button type="button" onclick="cancelRoleChange()" class="modal-close">✕</button>
+                </div>
+
+                <form id="roleChangeForm" method="POST" action="">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="role" id="roleChangeValue">
+
+                    <div id="roleChangeSupervisorStep" class="hidden">
+                        <label class="input-label" for="roleChangeSupervisor">Assign a Supervisor *</label>
+                        <select name="supervisor_id" id="roleChangeSupervisor" class="input-field">
+                            <option value="">Select a supervisor</option>
+                            @foreach($supervisors as $supervisor)
+                            <option value="{{ $supervisor->id }}">{{ $supervisor->full_name }}</option>
+                            @endforeach
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Choose the supervisor before confirming with your password.</p>
+                    </div>
+
+                    <div id="roleChangePasswordStep">
+                        <label class="input-label" for="roleChangePassword">Your Password *</label>
+                        <input
+                            type="password"
+                            name="current_password"
+                            id="roleChangePassword"
+                            class="input-field"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </div>
+
+                    <div class="modal-footer flex flex-col sm:flex-row justify-end gap-3">
+                        <button type="button" onclick="cancelRoleChange()" class="btn-secondary w-full sm:w-auto">
+                            Cancel
+                        </button>
+                        <button type="button" id="roleChangeContinue" onclick="continueRoleChange()" class="btn-primary w-full sm:w-auto hidden">
+                            Continue
+                        </button>
+                        <button type="button" id="roleChangeBack" onclick="backToSupervisorStep()" class="btn-secondary w-full sm:w-auto hidden">
+                            Back
+                        </button>
+                        <button type="submit" class="btn-primary w-full sm:w-auto">
+                            Confirm Change
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
 
         <!-- DELETE CONFIRMATION MODAL -->
         <div class="modal-overlay" id="deleteModal">
@@ -683,18 +763,24 @@
                     </div>
                 </div>
 
-                <div class="modal-footer flex flex-col sm:flex-row justify-end gap-3">
-                    <button type="button" onclick="closeModal('deleteModal')" class="btn-secondary w-full sm:w-auto">
-                        Cancel
-                    </button>
-                    <form id="deleteForm" method="POST" action="">
-                        @csrf
-                        @method('PUT')
+                <form id="deleteForm" method="POST" action="">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="mb-4">
+                        <label for="deleteCurrentPassword" class="input-label">Your Password *</label>
+                        <input type="password" name="current_password" id="deleteCurrentPassword" class="input-field" autocomplete="current-password" required>
+                    </div>
+
+                    <div class="modal-footer flex flex-col sm:flex-row justify-end gap-3">
+                        <button type="button" onclick="closeModal('deleteModal')" class="btn-secondary w-full sm:w-auto">
+                            Cancel
+                        </button>
                         <button type="submit" class="btn-danger w-full sm:w-auto" id="deleteButton">
                             Delete User
                         </button>
-                    </form>
-                </div>
+                    </div>
+                </form>
             </div>
         </div>
 
@@ -738,6 +824,11 @@
                     </div>
 
                     <div id="reassignError" class="hidden mb-4 p-3 bg-red-50 border-2 border-red-500 rounded-lg text-red-700 text-sm"></div>
+
+                    <div class="mb-4">
+                        <label for="reassignCurrentPassword" class="input-label">Your Password *</label>
+                        <input type="password" name="current_password" id="reassignCurrentPassword" class="input-field" autocomplete="current-password" required>
+                    </div>
 
                     <div class="modal-footer flex flex-col sm:flex-row justify-end gap-3">
                         <button type="button" onclick="closeModal('reassignModal')" class="btn-secondary w-full sm:w-auto">
@@ -800,6 +891,18 @@
                             <option value="admin">Admin</option>
                             <option value="agent">Agent</option>
                         </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="input-label" for="supervisorChangePassword">Your Password *</label>
+                        <input
+                            type="password"
+                            name="current_password"
+                            id="supervisorChangePassword"
+                            class="input-field"
+                            autocomplete="current-password"
+                            required
+                        >
                     </div>
 
                     <div class="modal-footer flex flex-col sm:flex-row justify-end gap-3">
@@ -885,6 +988,11 @@
                                 @endforeach
                             </select>
                             <p class="text-xs text-gray-400 mt-1">Select a supervisor for agents. Admins and supervisors don't need a supervisor.</p>
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label for="editCurrentPassword" class="input-label">Your Password *</label>
+                            <input type="password" name="current_password" id="editCurrentPassword" class="input-field" autocomplete="current-password" required>
                         </div>
                     </div>
 
@@ -1018,6 +1126,82 @@
             document.getElementById(id).classList.add('active');
         }
 
+        let pendingRoleSelect = null;
+
+        function requestRoleChange(select) {
+            if (select.value === select.dataset.currentRole) {
+                return;
+            }
+
+            pendingRoleSelect = select;
+            document.getElementById('roleChangeForm').action = select.dataset.action;
+            document.getElementById('roleChangeValue').value = select.value;
+            document.getElementById('roleChangePassword').value = '';
+            const supervisorSelect = document.getElementById('roleChangeSupervisor');
+            supervisorSelect.value = '';
+            for (const option of supervisorSelect.options) {
+                const isTargetUser = option.value === select.dataset.userId;
+                option.hidden = isTargetUser;
+                option.disabled = isTargetUser;
+            }
+
+            const requiresSupervisor = select.value === 'agent';
+            document.getElementById('roleChangeSupervisorStep').classList.toggle('hidden', !requiresSupervisor);
+            document.getElementById('roleChangePasswordStep').classList.toggle('hidden', requiresSupervisor);
+            document.getElementById('roleChangeSupervisor').required = requiresSupervisor;
+            document.getElementById('roleChangeContinue').classList.toggle('hidden', !requiresSupervisor);
+            document.getElementById('roleChangeBack').classList.add('hidden');
+            document.querySelector('#roleChangeForm button[type="submit"]').classList.toggle('hidden', requiresSupervisor);
+            document.getElementById('roleChangeSubtitle').textContent = requiresSupervisor
+                ? 'Assign a supervisor before authorizing this change'
+                : 'Enter your password to authorize this change';
+
+            openModal('roleChangeModal');
+            if (requiresSupervisor) {
+                document.getElementById('roleChangeSupervisor').focus();
+            } else {
+                document.getElementById('roleChangePassword').focus();
+            }
+        }
+
+        function continueRoleChange() {
+            const supervisorSelect = document.getElementById('roleChangeSupervisor');
+            if (!supervisorSelect.value) {
+                supervisorSelect.reportValidity();
+                return;
+            }
+
+            document.getElementById('roleChangeSupervisorStep').classList.add('hidden');
+            document.getElementById('roleChangePasswordStep').classList.remove('hidden');
+            document.getElementById('roleChangeContinue').classList.add('hidden');
+            document.getElementById('roleChangeBack').classList.remove('hidden');
+            document.querySelector('#roleChangeForm button[type="submit"]').classList.remove('hidden');
+            document.getElementById('roleChangeSubtitle').textContent = 'Enter your password to authorize this change';
+            document.getElementById('roleChangePassword').focus();
+        }
+
+        function backToSupervisorStep() {
+            document.getElementById('roleChangeSupervisorStep').classList.remove('hidden');
+            document.getElementById('roleChangePasswordStep').classList.add('hidden');
+            document.getElementById('roleChangeContinue').classList.remove('hidden');
+            document.getElementById('roleChangeBack').classList.add('hidden');
+            document.querySelector('#roleChangeForm button[type="submit"]').classList.add('hidden');
+            document.getElementById('roleChangePassword').value = '';
+            document.getElementById('roleChangeSubtitle').textContent = 'Assign a supervisor before authorizing this change';
+            document.getElementById('roleChangeSupervisor').focus();
+        }
+
+        function cancelRoleChange() {
+            if (pendingRoleSelect) {
+                pendingRoleSelect.value = pendingRoleSelect.dataset.currentRole;
+                pendingRoleSelect = null;
+            }
+
+            document.getElementById('roleChangePassword').value = '';
+            document.getElementById('roleChangeSupervisor').value = '';
+            closeModal('roleChangeModal');
+        }
+
         function closeModal(id) {
             document.getElementById(id).classList.remove('active');
         }
@@ -1061,14 +1245,16 @@
         // Delete functionality
         let deleteUserId = null;
 
-        function confirmDelete(userId, userName, hasLeads) {
+        function confirmDelete(userId, userName, hasLeads, actionUrl = `/deleteUser/${userId}`) {
             deleteUserId = userId;
             document.getElementById('deleteUserName').textContent = userName;
+            document.getElementById('deleteCurrentPassword').value = '';
+            document.getElementById('reassignCurrentPassword').value = '';
             
             if (hasLeads) {
                 // User has leads - show reassignment modal directly
                 document.getElementById('reassignUserId').value = userId;
-                document.getElementById('reassignForm').action = `/deleteUser/${userId}`;
+                document.getElementById('reassignForm').action = actionUrl;
                 // Filter out the user being deleted from dropdown
                 const select = document.getElementById('newAgentSelect');
                 for (let option of select.options) {
@@ -1084,7 +1270,7 @@
                 openModal('reassignModal');
             } else {
                 // No leads - show delete confirmation
-                document.getElementById('deleteForm').action = `/deleteUser/${userId}`;
+                document.getElementById('deleteForm').action = actionUrl;
                 openModal('deleteModal');
             }
         }
@@ -1122,6 +1308,7 @@
             // Clear password fields
             document.getElementById('editPassword').value = '';
             document.getElementById('editPasswordConfirmation').value = '';
+            document.getElementById('editCurrentPassword').value = '';
             openModal('editModal');
         }
 

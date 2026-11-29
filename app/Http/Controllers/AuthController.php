@@ -13,19 +13,15 @@ class AuthController extends Controller
 
             $user = Auth::user();
 
-            return match ($user->role) {
+            if ($user->must_change_password) {
+                return redirect()->route('password.change');
+            }
 
-                'admin' => redirect('/admin/dashboard'),
+            if (! $user->hasVerifiedEmail()) {
+                return redirect()->route('verification.notice');
+            }
 
-                'supervisor' => redirect('/supervisor/dashboard'),
-
-                'agent' => redirect('/agent/dashboard'),
-
-                'collector' => redirect()->route('collector.deals'),
-
-                default => abort(403)
-
-            };
+            return redirect($this->redirectPathFor($user));
         }
 
         return view('auth.login');
@@ -51,16 +47,30 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = Auth::user();
+        $user->forceFill(['last_login_at' => now()])->save();
 
+        if ($user->must_change_password) {
+            return redirect()->route('password.change');
+        }
+
+        $fallback = ! $user->hasVerifiedEmail()
+            ? route('verification.notice')
+            : $this->redirectPathFor($user);
+
+        return redirect()->intended($fallback);
+    }
+
+    private function redirectPathFor($user): string
+    {
         return match ($user->role) {
 
-            'admin' => redirect('/admin/dashboard'),
+            'admin' => route('adminDashboard'),
 
-            'supervisor' => redirect('/supervisor/leads'),
+            'supervisor' => route('supervisor.leads'),
 
-            'agent' => redirect('/agent/leads'),
+            'agent' => route('agent.leads'),
 
-            'collector' => redirect()->route('collector.deals'),
+            'collector' => route('collector.deals'),
 
             default => abort(403)
 

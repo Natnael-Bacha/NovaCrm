@@ -70,6 +70,16 @@
                     Teams
                 </a>
 
+                <a href="{{ route('admin.activity-log') }}"
+                    class="sidebar-link block px-4 py-2.5 rounded-xl text-sm transition-all duration-200 {{ $currentRoute == 'admin.activity-log' ? 'active' : '' }}">
+                    Role Activity
+                </a>
+
+                <a href="{{ route('admin.role-change-requests.index') }}"
+                    class="sidebar-link block px-4 py-2.5 rounded-xl text-sm transition-all duration-200 {{ $currentRoute == 'admin.role-change-requests.index' ? 'active' : '' }}">
+                    Role Requests
+                </a>
+
                 <a href="{{ route('getProjects') }}"
                     class="sidebar-link block px-4 py-2.5 rounded-xl text-sm transition-all duration-200 {{ $currentRoute == 'getProjects' ? 'active' : '' }}">
                     Projects
@@ -251,6 +261,7 @@
             var isSubmit = btn.type === 'submit';
             var hasClick = btn.hasAttribute('onclick') || btn.hasAttribute('x-on:click') || btn.hasAttribute('@click');
             if (!isSubmit && !hasClick) return;
+            if (isSubmit && btn.form && !btn.form.checkValidity()) return;
 
             mark(btn);
 
@@ -264,8 +275,9 @@
         });
 
         document.addEventListener('submit', function(e) {
-            var btn = e.target.querySelector('button[data-loading="1"], input[type="submit"]');
+            var btn = e.submitter || e.target.querySelector('button[type="submit"], input[type="submit"]');
             if (btn) {
+                mark(btn);
                 btn.disabled = true;
                 btn.style.pointerEvents = 'none';
             }

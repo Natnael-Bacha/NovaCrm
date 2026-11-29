@@ -15,7 +15,7 @@ class ChangeSupervisorRequest extends FormRequest
     {
         $this->merge(
             collect($this->all())
-                ->map(fn ($value) => is_string($value)
+                ->map(fn ($value, $key) => is_string($value) && $key !== 'current_password'
                     ? strip_tags(trim($value))
                     : $value
                 )
@@ -39,6 +39,11 @@ class ChangeSupervisorRequest extends FormRequest
             'new_role' => [
                 'required',
                 'in:admin,agent,collector',
+            ],
+
+            'current_password' => [
+                'required',
+                'current_password',
             ],
         ];
     }
