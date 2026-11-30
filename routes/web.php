@@ -9,6 +9,7 @@ use App\Http\Controllers\CollectorControllerGet;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DealController;
 use App\Http\Controllers\DealControllerGet;
+use App\Http\Controllers\JwtRefreshController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadControllerGet;
 use App\Http\Controllers\PasskeyController;
@@ -26,6 +27,14 @@ use Spatie\LaravelPasskeys\Http\Controllers\GeneratePasskeyAuthenticationOptions
 
 Route::get('/', [AuthController::class, 'showLoginPage'])
     ->name('home');
+
+Route::post('/auth/refresh', JwtRefreshController::class)
+    ->middleware('throttle:10,1')
+    ->name('auth.refresh');
+
+Route::get('/dashboard', [AuthController::class, 'dashboard'])
+    ->middleware('auth')
+    ->name('dashboard');
 
 Route::middleware(['auth', 'role:admin'])->controller(DashboardController::class)->group(function () {
     Route::get('/admin/dashboard', 'index')->name('adminDashboard');
@@ -69,7 +78,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->controller(PasskeyControl
 // Auth Controllers
 Route::middleware('guest')->controller(AuthController::class)->group(function () {
     Route::get('/login', 'showLoginPage')->name('show.loginPage');
-    Route::post('/login', 'handleLogin')->name('login');
+    Route::post('/login', 'handleLogin')->middleware('throttle:login')->name('login');
     Route::get('/createUser', 'showCreatePage')->name('show.createPage');
 });
 

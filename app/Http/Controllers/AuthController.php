@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
+use Laravel\Fortify\Features;
 
 class AuthController extends Controller
 {
@@ -83,6 +84,14 @@ class AuthController extends Controller
 
         $this->clearLockout($user);
         $user->forceFill(['last_login_at' => now()])->save();
+
+        if (Features::enabled(Features::twoFactorAuthentication()) && $user->hasEnabledTwoFactorAuthentication()) {
+            Auth::logout();
+            $request->session()->put('login.id', $user->id);
+            $request->session()->put('login.remember', $request->boolean('remember'));
+
+            return redirect()->route('two-factor.login');
+        }
 
         if (! $user->hasVerifiedEmail()) {
             return redirect()->intended(route('verification.notice'));
@@ -186,6 +195,17 @@ class AuthController extends Controller
     private function unlockKey(User $user): string
     {
         return 'account-unlock:'.$user->id;
+    }
+
+    public function dashboard(): RedirectResponse
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            abort(403);
+        }
+
+        return redirect($this->redirectPathFor($user));
     }
 
     private function redirectPathFor(User $user): string

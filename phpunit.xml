@@ -35,6 +35,12 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SESSION_LIFETIME" value="30"/>
+        <env name="JWT_COOKIE_SECURE" value="false"/>
+        <env name="JWT_ACCESS_TTL" value="15"/>
+        <env name="JWT_REFRESH_TTL" value="10080"/>
+        <env name="JWT_IDLE_TIMEOUT" value="30"/>
+        <env name="JWT_ABSOLUTE_TIMEOUT" value="480"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
