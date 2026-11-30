@@ -22,6 +22,8 @@ class EnsurePasswordIsChanged
             || $request->routeIs(
                 'password.change',
                 'password.change.update',
+                'password.change.verify',
+                'password.change.confirm',
                 'verification.notice',
                 'verification.verify',
                 'verification.send',

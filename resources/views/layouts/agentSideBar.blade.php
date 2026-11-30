@@ -141,6 +141,16 @@
 
             </nav>
 
+            <div class="px-4 pb-2">
+                <a
+                    href="{{ route('password.change') }}"
+                    class="flex items-center gap-3 px-4 py-2.5 rounded-md text-sm font-medium transition-colors duration-150"
+                    style="{{ $currentRoute == 'password.change' ? 'background-color: white; color: #0F286F; font-weight: 600;' : 'color: #475569;' }}"
+                >
+                    Change Password
+                </a>
+            </div>
+
 
             {{-- Logout --}}
             <div

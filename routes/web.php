@@ -87,9 +87,11 @@ Route::post('/passkeys/authenticate', AuthenticateUsingPasskeyController::class)
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::middleware('auth')->controller(PasswordChangeController::class)->group(function () {
+Route::middleware(['auth', 'throttle:12,1'])->controller(PasswordChangeController::class)->group(function () {
     Route::get('/password/change', 'edit')->name('password.change');
     Route::put('/password/change', 'update')->name('password.change.update');
+    Route::get('/password/change/verify', 'verify')->name('password.change.verify');
+    Route::post('/password/change/verify', 'confirm')->name('password.change.confirm');
 });
 
 // Lead Controllers

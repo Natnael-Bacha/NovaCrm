@@ -36,6 +36,16 @@
                 </a>
             </nav>
 
+            <div class="px-4 pb-2">
+                <a
+                    href="{{ route('password.change') }}"
+                    class="block px-4 py-2.5 rounded-md text-sm font-medium"
+                    style="color: #475569;"
+                >
+                    Change Password
+                </a>
+            </div>
+
             <div class="px-4 py-4 lg:fixed lg:bottom-0 lg:w-64">
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

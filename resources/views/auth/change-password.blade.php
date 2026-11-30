@@ -23,7 +23,7 @@
         <div class="mb-8">
             <h1 class="text-2xl font-bold text-gray-900">Change Your Password</h1>
             <p class="text-gray-500 mt-2 text-sm">
-                Your account was created with a temporary password. Set a new password to continue.
+                Choose a new password, then confirm the change with a one-time code sent to your email address.
             </p>
         </div>
 
@@ -121,14 +121,14 @@
             </div>
 
             <p class="text-xs text-gray-500 mb-6">
-                Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol. Avoid names, dates, and passwords used elsewhere. New passwords are checked against Have I Been Pwned.
+                Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol. Avoid names, dates, and passwords used elsewhere. New passwords are checked against Have I Been Pwned. We will email you a one-time code before saving the change.
             </p>
 
             <button
                 type="submit"
                 class="w-full bg-gray-950 text-white py-3 rounded-xl font-semibold hover:bg-gray-800 transition"
             >
-                Update Password
+                Send Verification Code
             </button>
         </form>
 

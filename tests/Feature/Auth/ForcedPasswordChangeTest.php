@@ -1,8 +1,14 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\PasswordChangeCode;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+
+beforeEach(function () {
+    Notification::fake();
+});
 
 test('users who must change their password are redirected to the change password page', function () {
     $user = User::factory()->create(['must_change_password' => true]);
@@ -12,16 +18,29 @@ test('users who must change their password are redirected to the change password
         ->assertRedirect(route('password.change'));
 });
 
-test('users can change a forced password', function () {
+test('users can change a forced password after confirming the emailed code', function () {
     $user = User::factory()->create(['must_change_password' => true]);
 
-    $response = $this->actingAs($user)->put(route('password.change.update'), [
+    $this->actingAs($user)->put(route('password.change.update'), [
         'current_password' => 'password',
         'password' => 'NewPassword@123',
         'password_confirmation' => 'NewPassword@123',
-    ]);
+    ])->assertRedirect(route('password.change.verify'));
 
-    $response->assertRedirect('/');
+    $code = null;
+
+    Notification::assertSentTo($user, PasswordChangeCode::class, function (PasswordChangeCode $notification) use (&$code) {
+        $code = $notification->code;
+
+        return true;
+    });
+
+    expect($user->fresh()->must_change_password)->toBeTrue()
+        ->and(Hash::check('password', $user->fresh()->password))->toBeTrue();
+
+    $this->post(route('password.change.confirm'), [
+        'code' => $code,
+    ])->assertRedirect('/');
 
     $user->refresh();
 
@@ -62,14 +81,15 @@ test('weak new passwords are rejected', function () {
     expect($user->fresh()->must_change_password)->toBeTrue();
 });
 
-test('the forced password change form explains how to create a strong password', function () {
+test('the password change form explains how to create a strong password', function () {
     $user = User::factory()->create(['must_change_password' => true]);
 
     $this->actingAs($user)
         ->get(route('password.change'))
         ->assertOk()
         ->assertSee('Have I Been Pwned')
-        ->assertSee('at least 12 characters');
+        ->assertSee('at least 12 characters')
+        ->assertSee('one-time code sent to your email');
 });
 
 test('passwords found in Have I Been Pwned are rejected', function () {
@@ -100,7 +120,7 @@ test('passwords found in Have I Been Pwned are rejected', function () {
         ->and(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });
 
-test('passwords absent from Have I Been Pwned are accepted', function () {
+test('passwords absent from Have I Been Pwned are accepted after email verification', function () {
     config()->set('services.hibp.enabled', true);
 
     Http::preventStrayRequests();
@@ -119,9 +139,24 @@ test('passwords absent from Have I Been Pwned are accepted', function () {
         'current_password' => 'password',
         'password' => $password,
         'password_confirmation' => $password,
-    ])->assertRedirect('/');
+    ])->assertRedirect(route('password.change.verify'));
 
     Http::assertSent(fn ($request) => str_contains($request->url(), 'https://api.pwnedpasswords.com/range/'.$prefix));
+
+    $code = null;
+
+    Notification::assertSentTo($user, PasswordChangeCode::class, function (PasswordChangeCode $notification) use (&$code) {
+        $code = $notification->code;
+
+        return true;
+    });
+
+    expect($user->fresh()->must_change_password)->toBeTrue()
+        ->and(Hash::check('password', $user->fresh()->password))->toBeTrue();
+
+    $this->post(route('password.change.confirm'), [
+        'code' => $code,
+    ])->assertRedirect('/');
 
     expect($user->fresh()->must_change_password)->toBeFalse()
         ->and(Hash::check($password, $user->fresh()->password))->toBeTrue();

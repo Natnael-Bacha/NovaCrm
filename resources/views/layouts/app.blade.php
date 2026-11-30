@@ -112,6 +112,13 @@
 
             </nav>
 
+            <div class="px-4 pb-2">
+                <a href="{{ route('password.change') }}"
+                    class="sidebar-link block px-4 py-2.5 rounded-xl text-sm transition-all duration-200 {{ $currentRoute == 'password.change' ? 'active' : '' }}">
+                    Change Password
+                </a>
+            </div>
+
             <!-- Logout -->
             <div class="px-4 py-6 border-t border-slate-800/50 flex-shrink-0">
                 <form method="POST" action="{{ route('logout') }}">

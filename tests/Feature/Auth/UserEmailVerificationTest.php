@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\PasswordChangeCode;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -83,6 +84,8 @@ test('an unauthenticated verification link returns to the verification URL after
 });
 
 test('verification happens before a forced password change', function () {
+    Notification::fake();
+
     $user = User::factory()->unverified()->create([
         'role' => 'admin',
         'must_change_password' => true,
@@ -129,7 +132,21 @@ test('verification happens before a forced password change', function () {
             'password' => 'NewPassword@123',
             'password_confirmation' => 'NewPassword@123',
         ])
-        ->assertRedirect('/');
+        ->assertRedirect(route('password.change.verify'));
+
+    expect($user->fresh()->must_change_password)->toBeTrue();
+
+    $code = null;
+
+    Notification::assertSentTo($user, PasswordChangeCode::class, function (PasswordChangeCode $notification) use (&$code) {
+        $code = $notification->code;
+
+        return true;
+    });
+
+    $this->post(route('password.change.confirm'), [
+        'code' => $code,
+    ])->assertRedirect('/');
 
     expect($user->fresh()->must_change_password)->toBeFalse();
 });
