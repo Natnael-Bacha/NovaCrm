@@ -966,7 +966,7 @@
                                     </svg>
                                 </button>
                             </div>
-                            <p class="text-xs text-gray-400 mt-1">Leave blank to keep current password</p>
+                            <p class="text-xs text-gray-400 mt-1">Leave blank to keep current password. Otherwise use at least 12 characters with uppercase and lowercase letters, a number, and a symbol. Avoid names, dates, and passwords used elsewhere. New passwords are checked against Have I Been Pwned.</p>
                         </div>
 
                         <div class="md:col-span-2">
@@ -1060,6 +1060,10 @@
                                     </svg>
                                 </button>
                             </div>
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <p class="text-xs text-gray-400">Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol. Avoid names, dates, and passwords used elsewhere. New passwords are checked against Have I Been Pwned.</p>
                         </div>
 
                         <div>

@@ -19,8 +19,6 @@ class EnsureEmailIsVerified
                 'verification.notice',
                 'verification.verify',
                 'verification.send',
-                'password.change',
-                'password.change.update',
                 'logout',
             )) {
             if ($request->expectsJson()) {

@@ -40,4 +40,10 @@ return [
         'secret_key' => env('RECAPTCHA_SECRET_KEY'),
     ],
 
+    'hibp' => [
+        'enabled' => env('HIBP_PASSWORD_CHECK'),
+        'threshold' => env('HIBP_PASSWORD_THRESHOLD', 0),
+        'timeout' => env('HIBP_PASSWORD_TIMEOUT', 5),
+    ],
+
 ];

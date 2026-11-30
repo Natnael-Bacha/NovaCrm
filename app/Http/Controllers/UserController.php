@@ -30,6 +30,7 @@ class UserController extends Controller
         }
 
         $validated['password'] = Hash::make($validated['password']);
+        $validated['must_change_password'] = true;
 
         $user = DB::transaction(function () use ($validated) {
             $user = User::create($validated);

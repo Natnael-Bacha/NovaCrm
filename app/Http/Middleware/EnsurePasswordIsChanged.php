@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -15,17 +16,20 @@ class EnsurePasswordIsChanged
     {
         $user = $request->user();
 
-        if ($user?->must_change_password && ! $request->routeIs(
-            'password.change',
-            'password.change.update',
-            'verification.notice',
-            'verification.verify',
-            'verification.send',
-            'logout',
-        )) {
-            return redirect()->route('password.change');
+        if (! $user instanceof MustVerifyEmail
+            || ! $user->must_change_password
+            || ! $user->hasVerifiedEmail()
+            || $request->routeIs(
+                'password.change',
+                'password.change.update',
+                'verification.notice',
+                'verification.verify',
+                'verification.send',
+                'logout',
+            )) {
+            return $next($request);
         }
 
-        return $next($request);
+        return redirect()->route('password.change');
     }
 }

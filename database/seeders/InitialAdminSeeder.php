@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Rules\NotBreachedPassword;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -25,6 +26,8 @@ class InitialAdminSeeder extends Seeder
             throw new RuntimeException('InitialAdminSeeder must be run from the console.');
         }
 
+        $this->command->info('Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol. Avoid names, dates, and passwords used elsewhere. New passwords are checked against Have I Been Pwned.');
+
         $email = $this->command->ask('Initial admin email address');
         $password = $this->command->secret('Initial admin password');
         $passwordConfirmation = $this->command->secret('Confirm initial admin password');
@@ -43,6 +46,7 @@ class InitialAdminSeeder extends Seeder
                     'required',
                     'string',
                     Password::min(12)->mixedCase()->numbers()->symbols(),
+                    new NotBreachedPassword,
                 ],
             ],
         );

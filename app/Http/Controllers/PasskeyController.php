@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Spatie\LaravelPasskeys\Actions\GeneratePasskeyRegisterOptionsAction;
@@ -51,8 +52,8 @@ class PasskeyController extends Controller
                 $request->getHost(),
                 ['name' => $validated['name']],
             );
-        } catch (Throwable $exception) {
-            report($exception);
+        } catch (Throwable) {
+            Log::warning('Passkey creation failed.');
 
             throw ValidationException::withMessages([
                 'passkey' => 'Unable to create passkey. Please try again.',

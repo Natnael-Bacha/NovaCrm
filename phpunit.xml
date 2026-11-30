@@ -19,6 +19,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="HIBP_PASSWORD_CHECK" value="false"/>
         <env name="RECAPTCHA_SITE_KEY" value=""/>
         <env name="RECAPTCHA_SECRET_KEY" value=""/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

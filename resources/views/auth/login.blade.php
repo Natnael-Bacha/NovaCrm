@@ -65,6 +65,12 @@
                     <p class="text-gray-500 mt-2">Login to your CRM account</p>
                 </div>
 
+                @if (session('status'))
+                    <div class="bg-green-50 text-green-700 p-4 rounded-lg mb-5">
+                        {{ session('status') }}
+                    </div>
+                @endif
+
                 @if ($errors->any())
                     <div class="bg-red-50 text-red-600 p-4 rounded-lg mb-5">
                         @foreach ($errors->all() as $error)

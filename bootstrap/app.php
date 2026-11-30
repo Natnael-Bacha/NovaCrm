@@ -35,4 +35,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->dontFlash([
+            'current_password',
+            'password',
+            'password_confirmation',
+            'new_password',
+            'new_password_confirmation',
+            'otp',
+            'token',
+            'secret',
+            'g-recaptcha-response',
+        ]);
     })->create();

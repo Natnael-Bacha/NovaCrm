@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\NotBreachedPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
@@ -29,6 +30,7 @@ class PasswordChangeController extends Controller
                 'string',
                 Password::min(12)->mixedCase()->numbers()->symbols(),
                 'confirmed',
+                new NotBreachedPassword,
             ],
         ]);
 

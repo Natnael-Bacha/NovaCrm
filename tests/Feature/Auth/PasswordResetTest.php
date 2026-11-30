@@ -5,6 +5,7 @@ use App\Notifications\AccountRecoveryCode;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\Features;
@@ -98,7 +99,8 @@ test('reset password screen can be rendered', function () {
         ->assertOk()
         ->assertSee('One-Time Recovery Code')
         ->assertSee('name="otp"', false)
-        ->assertSee('10 minutes');
+        ->assertSee('10 minutes')
+        ->assertSee('Have I Been Pwned');
 });
 
 test('password can be reset with valid token and recovery code', function () {
@@ -120,6 +122,37 @@ test('password can be reset with valid token and recovery code', function () {
 
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
     expect(DB::table('account_recovery_verifications')->where('user_id', $user->id)->exists())->toBeFalse();
+});
+
+test('password reset rejects passwords found in Have I Been Pwned', function () {
+    Notification::fake();
+
+    config()->set('services.hibp.enabled', true);
+
+    Http::preventStrayRequests();
+
+    $password = 'Tr0ub4dor&3Strong!';
+    $hash = strtoupper(sha1($password));
+    $prefix = substr($hash, 0, 5);
+    $suffix = substr($hash, 5);
+
+    Http::fake([
+        'https://api.pwnedpasswords.com/range/'.$prefix => Http::response($suffix.':7'),
+    ]);
+
+    $user = User::factory()->create();
+
+    $this->post(route('password.email'), ['email' => $user->email]);
+
+    $this->post(route('password.update'), [
+        'token' => recoveryResetTokenFor($user),
+        'email' => $user->email,
+        'otp' => recoveryCodeFor($user),
+        'password' => $password,
+        'password_confirmation' => $password,
+    ])->assertSessionHasErrors('password');
+
+    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });
 
 test('password cannot be reset without a recovery code', function () {

@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\PasswordValidationRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateUserRequest extends FormRequest
 {
+    use PasswordValidationRules;
+
     public function authorize(): bool
     {
         return true;
@@ -60,12 +63,7 @@ class UpdateUserRequest extends FormRequest
                 'min:0',
             ],
 
-            'password' => [
-                'nullable',
-                'string',
-                'min:8',
-                'confirmed',
-            ],
+            'password' => $this->nullablePasswordRules(),
 
             'current_password' => [
                 'required',

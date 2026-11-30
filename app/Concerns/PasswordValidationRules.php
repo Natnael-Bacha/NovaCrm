@@ -2,6 +2,7 @@
 
 namespace App\Concerns;
 
+use App\Rules\NotBreachedPassword;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
 
@@ -14,7 +15,12 @@ trait PasswordValidationRules
      */
     protected function passwordRules(): array
     {
-        return ['required', 'string', Password::default(), 'confirmed'];
+        return ['required', 'string', Password::default(), new NotBreachedPassword, 'confirmed'];
+    }
+
+    protected function nullablePasswordRules(): array
+    {
+        return ['nullable', 'string', Password::default(), new NotBreachedPassword, 'confirmed'];
     }
 
     /**

@@ -121,7 +121,7 @@
             </div>
 
             <p class="text-xs text-gray-500 mb-6">
-                At least 12 characters with 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character.
+                Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol. Avoid names, dates, and passwords used elsewhere. New passwords are checked against Have I Been Pwned.
             </p>
 
             <button

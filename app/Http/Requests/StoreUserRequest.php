@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\PasswordValidationRules;
 use App\Rules\Recaptcha;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreUserRequest extends FormRequest
 {
+    use PasswordValidationRules;
+
     public function authorize(): bool
     {
         return true;
@@ -39,12 +42,7 @@ class StoreUserRequest extends FormRequest
                 'unique:users,email',
             ],
 
-            'password' => [
-                'required',
-                'string',
-                'min:8',
-                'confirmed',
-            ],
+            'password' => $this->passwordRules(),
 
             'role' => [
                 'required',

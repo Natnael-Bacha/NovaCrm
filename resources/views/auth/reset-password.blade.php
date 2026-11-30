@@ -40,7 +40,6 @@
                     inputmode="numeric"
                     pattern="[0-9]{6}"
                     maxlength="6"
-                    value="{{ old('otp') }}"
                     required
                     autocomplete="one-time-code"
                     class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-gray-900 focus:outline-none tracking-[0.4em]"
@@ -75,6 +74,10 @@
                     class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-gray-900 focus:outline-none"
                 />
             </div>
+
+            <p class="text-xs text-gray-500 mb-6">
+                Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol. Avoid names, dates, and passwords used elsewhere. New passwords are checked against Have I Been Pwned.
+            </p>
 
             <button
                 type="submit"

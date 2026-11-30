@@ -73,6 +73,10 @@ Route::middleware('guest')->controller(AuthController::class)->group(function ()
     Route::get('/createUser', 'showCreatePage')->name('show.createPage');
 });
 
+Route::get('/account/unlock/{user}', [AuthController::class, 'unlock'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('account.unlock');
+
 Route::get('/passkeys/authentication-options', GeneratePasskeyAuthenticationOptionsController::class)
     ->middleware(['guest', 'throttle:10,1'])
     ->name('passkeys.authentication_options');
