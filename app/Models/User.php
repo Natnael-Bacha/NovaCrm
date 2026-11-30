@@ -2,18 +2,19 @@
 
 namespace App\Models;
 
+use App\Notifications\AccountRecoveryCode;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Fortify\Contracts\PasskeyUser;
-use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\LaravelPasskeys\Models\Concerns\HasPasskeys;
+use Spatie\LaravelPasskeys\Models\Concerns\InteractsWithPasskeys;
 
 #[Fillable([
     'full_name',
@@ -32,9 +33,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'remember_token',
 ])]
 
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+class User extends Authenticatable implements HasPasskeys, MustVerifyEmail
 {
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, InteractsWithPasskeys, Notifiable, TwoFactorAuthenticatable;
 
     protected function casts(): array
     {
@@ -45,6 +46,29 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'last_login_at' => 'datetime',
             'must_change_password' => 'boolean',
         ];
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+        AccountRecoveryVerification::query()
+            ->where('user_id', $this->id)
+            ->delete();
+
+        AccountRecoveryVerification::query()->create([
+            'user_id' => $this->id,
+            'code_hash' => hash('sha256', $code),
+            'expires_at' => now()->addMinutes(10),
+            'attempts' => 0,
+        ]);
+
+        $this->notify(new AccountRecoveryCode($code, $token));
+    }
+
+    public function getPasskeyDisplayName(): string
+    {
+        return $this->full_name;
     }
 
     public function isInactiveForThreeMonths(): bool

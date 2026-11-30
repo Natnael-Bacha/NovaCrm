@@ -116,7 +116,7 @@
                             <input type="checkbox" name="remember" class="rounded" />
                             Remember me
                         </label>
-                        <a href="#" class="text-sm font-medium text-gray-900 hover:underline">
+                        <a href="{{ route('password.request') }}" class="text-sm font-medium text-gray-900 hover:underline">
                             Forgot password?
                         </a>
                     </div>
@@ -128,6 +128,29 @@
                     >
                         Sign In
                     </button>
+                </form>
+
+                <div class="relative my-6">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-200"></div>
+                    </div>
+                    <div class="relative flex justify-center text-xs uppercase">
+                        <span class="bg-white px-3 text-gray-400">or</span>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    id="passkey-signin"
+                    class="w-full border border-gray-300 bg-white py-3 rounded-xl font-semibold text-gray-900 hover:bg-gray-50 transition disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                    Sign in with a passkey
+                </button>
+
+                <p id="passkey-login-error" class="mt-3 hidden text-sm text-red-600"></p>
+
+                <form id="passkey-login-form" method="POST" action="{{ route('passkeys.login') }}" class="hidden">
+                    @csrf
                 </form>
 
                 <p class="text-center text-gray-400 text-sm mt-8">
@@ -170,6 +193,55 @@
                 });
             }
         })();
+    </script>
+
+    <script type="module">
+        import { browserSupportsWebAuthn, startAuthentication } from 'https://esm.sh/@simplewebauthn/browser@13';
+
+        const passkeyButton = document.getElementById('passkey-signin');
+        const passkeyError = document.getElementById('passkey-login-error');
+        const hostnameIsIpAddress = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(window.location.hostname) || window.location.hostname.startsWith('[');
+
+        if (hostnameIsIpAddress) {
+            const localhostUrl = `${window.location.protocol}//localhost${window.location.port ? `:${window.location.port}` : ''}`;
+            passkeyButton.disabled = true;
+            passkeyButton.textContent = `Open ${localhostUrl} to use a passkey`;
+        } else if (!browserSupportsWebAuthn()) {
+            passkeyButton.disabled = true;
+            passkeyButton.textContent = 'Passkeys are not supported in this browser';
+        }
+
+        passkeyButton.addEventListener('click', async () => {
+            passkeyError.classList.add('hidden');
+            passkeyButton.disabled = true;
+            passkeyButton.textContent = 'Waiting for biometrics...';
+
+            try {
+                const response = await fetch("{{ route('passkeys.authentication_options') }}", {
+                    headers: { Accept: 'application/json' },
+                });
+
+                if (!response.ok) {
+                    throw new Error('Unable to start passkey sign in.');
+                }
+
+                const options = await response.json();
+                const authentication = await startAuthentication({ optionsJSON: options });
+
+                const form = document.getElementById('passkey-login-form');
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'start_authentication_response';
+                input.value = JSON.stringify(authentication);
+                form.appendChild(input);
+                form.submit();
+            } catch (error) {
+                passkeyError.textContent = error.message || 'Passkey sign in failed. Please try again.';
+                passkeyError.classList.remove('hidden');
+                passkeyButton.disabled = false;
+                passkeyButton.textContent = 'Sign in with a passkey';
+            }
+        });
     </script>
 
 </body>

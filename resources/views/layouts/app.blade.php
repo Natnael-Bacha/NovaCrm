@@ -70,6 +70,11 @@
                     Teams
                 </a>
 
+                <a href="{{ route('admin.passkeys.index') }}"
+                    class="sidebar-link block px-4 py-2.5 rounded-xl text-sm transition-all duration-200 {{ $currentRoute == 'admin.passkeys.index' ? 'active' : '' }}">
+                    Passkeys
+                </a>
+
                 <a href="{{ route('admin.activity-log') }}"
                     class="sidebar-link block px-4 py-2.5 rounded-xl text-sm transition-all duration-200 {{ $currentRoute == 'admin.activity-log' ? 'active' : '' }}">
                     Role Activity

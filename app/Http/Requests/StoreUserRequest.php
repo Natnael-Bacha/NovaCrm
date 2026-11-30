@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\Recaptcha;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreUserRequest extends FormRequest
@@ -22,7 +24,7 @@ class StoreUserRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $rules = [
             'full_name' => [
                 'required',
                 'string',
@@ -60,9 +62,21 @@ class StoreUserRequest extends FormRequest
                 'min:0',
             ],
         ];
+
+        if (
+            filled(config('services.recaptcha.site_key')) &&
+            filled(config('services.recaptcha.secret_key'))
+        ) {
+            $rules['g-recaptcha-response'] = [
+                'required',
+                new Recaptcha,
+            ];
+        }
+
+        return $rules;
     }
 
-    public function withValidator($validator)
+    public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator) {
 

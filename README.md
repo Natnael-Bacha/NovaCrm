@@ -64,7 +64,8 @@ Running the Application
 Start the Laravel development server:
 php artisan serve
 The application will normally be available at:
-http://127.0.0.1:8000
+http://localhost:8000
+Use `localhost` rather than an IP address for passkey sign-in because WebAuthn does not accept IP addresses as relying party IDs.
 When developing, you will normally need two terminal windows:
 Terminal 1 — Laravel
 php artisan serve

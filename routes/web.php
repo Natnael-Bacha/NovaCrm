@@ -11,6 +11,7 @@ use App\Http\Controllers\DealController;
 use App\Http\Controllers\DealControllerGet;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadControllerGet;
+use App\Http\Controllers\PasskeyController;
 use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectControllerGet;
@@ -20,6 +21,8 @@ use App\Http\Controllers\UnitControllerGet;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserControllerGet;
 use Illuminate\Support\Facades\Route;
+use Spatie\LaravelPasskeys\Http\Controllers\AuthenticateUsingPasskeyController;
+use Spatie\LaravelPasskeys\Http\Controllers\GeneratePasskeyAuthenticationOptionsController;
 
 Route::get('/', [AuthController::class, 'showLoginPage'])
     ->name('home');
@@ -56,12 +59,27 @@ Route::middleware(['auth', 'role:admin'])->controller(UserControllerGet::class)-
     Route::get('/admin/team', 'index')->name('team.index');
 });
 
+Route::middleware(['auth', 'verified', 'role:admin'])->controller(PasskeyController::class)->group(function () {
+    Route::get('/admin/passkeys', 'index')->name('admin.passkeys.index');
+    Route::get('/admin/passkeys/options', 'options')->name('admin.passkeys.options');
+    Route::post('/admin/passkeys', 'store')->name('admin.passkeys.store');
+    Route::delete('/admin/passkeys/{passkeyId}', 'destroy')->name('admin.passkeys.destroy');
+});
+
 // Auth Controllers
 Route::middleware('guest')->controller(AuthController::class)->group(function () {
     Route::get('/login', 'showLoginPage')->name('show.loginPage');
     Route::post('/login', 'handleLogin')->name('login');
     Route::get('/createUser', 'showCreatePage')->name('show.createPage');
 });
+
+Route::get('/passkeys/authentication-options', GeneratePasskeyAuthenticationOptionsController::class)
+    ->middleware(['guest', 'throttle:10,1'])
+    ->name('passkeys.authentication_options');
+
+Route::post('/passkeys/authenticate', AuthenticateUsingPasskeyController::class)
+    ->middleware(['guest', 'throttle:10,1'])
+    ->name('passkeys.login');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 

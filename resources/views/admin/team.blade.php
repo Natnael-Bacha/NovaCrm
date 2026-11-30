@@ -2,6 +2,9 @@
 @section('title', 'Manage Teams · NovaTra')
 @push('scripts')
 <script src="https://cdn.tailwindcss.com"></script>
+@if(config('services.recaptcha.site_key'))
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+@endif
 @endpush
 
 @push('styles')
@@ -1085,6 +1088,15 @@
                             <p class="text-xs text-gray-400 mt-1">Required for agents. Optional for supervisors.</p>
                         </div>
                     </div>
+
+                    @if(config('services.recaptcha.site_key'))
+                    <div class="mt-4">
+                        <div class="g-recaptcha" data-sitekey="{{ config('services.recaptcha.site_key') }}"></div>
+                        @error('g-recaptcha-response')
+                        <p class="text-sm text-red-600 mt-2">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    @endif
 
                     <div class="modal-footer flex flex-col sm:flex-row justify-end gap-3">
                         <button type="button" onclick="closeModal('addUserModal')" class="btn-secondary w-full sm:w-auto">
