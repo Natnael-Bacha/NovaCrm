@@ -31,7 +31,7 @@ function jwtCookieObjectFromResponse(TestResponse $response, string $name): ?Coo
 
 function jwtLoginUser(TestCase $test): array
 {
-    $user = User::factory()->create([
+    $user = User::factory()->withoutTwoFactor()->create([
         'email' => 'jwt-user@example.com',
         'password' => Hash::make('password'),
         'role' => 'admin',

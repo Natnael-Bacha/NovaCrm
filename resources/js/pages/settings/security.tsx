@@ -28,7 +28,9 @@ export default function Security({
 
             {canManageTwoFactor && (
                 <p>
-                    Two-factor authentication: {twoFactorEnabled ? 'Enabled' : 'Disabled'}
+                    Two-factor authentication is required and cannot be
+                    disabled. Current status:{' '}
+                    {twoFactorEnabled ? 'Enabled' : 'Disabled'}.
                 </p>
             )}
 
@@ -38,7 +40,9 @@ export default function Security({
                     <input
                         type="password"
                         value={data.current_password}
-                        onChange={(event) => setData('current_password', event.target.value)}
+                        onChange={(event) =>
+                            setData('current_password', event.target.value)
+                        }
                         autoComplete="current-password"
                         required
                     />
@@ -49,7 +53,9 @@ export default function Security({
                     <input
                         type="password"
                         value={data.password}
-                        onChange={(event) => setData('password', event.target.value)}
+                        onChange={(event) =>
+                            setData('password', event.target.value)
+                        }
                         autoComplete="new-password"
                         required
                     />
@@ -60,13 +66,17 @@ export default function Security({
                     <input
                         type="password"
                         value={data.password_confirmation}
-                        onChange={(event) => setData('password_confirmation', event.target.value)}
+                        onChange={(event) =>
+                            setData('password_confirmation', event.target.value)
+                        }
                         autoComplete="new-password"
                         required
                     />
                 </label>
 
-                {errors.current_password && <div>{errors.current_password}</div>}
+                {errors.current_password && (
+                    <div>{errors.current_password}</div>
+                )}
                 {errors.password && <div>{errors.password}</div>}
 
                 <button type="submit" disabled={processing}>

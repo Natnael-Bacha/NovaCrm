@@ -53,7 +53,7 @@ test('a user can verify their email and then access the CRM', function () {
 });
 
 test('login sends an unverified user to the verification notice', function () {
-    $user = User::factory()->unverified()->create(['role' => 'admin']);
+    $user = User::factory()->withoutTwoFactor()->unverified()->create(['role' => 'admin']);
 
     $this->post(route('login'), [
         'email' => $user->email,
@@ -62,7 +62,7 @@ test('login sends an unverified user to the verification notice', function () {
 });
 
 test('an unauthenticated verification link returns to the verification URL after login', function () {
-    $user = User::factory()->unverified()->create(['role' => 'admin']);
+    $user = User::factory()->withoutTwoFactor()->unverified()->create(['role' => 'admin']);
 
     $verificationUrl = URL::temporarySignedRoute(
         'verification.verify',
@@ -86,7 +86,7 @@ test('an unauthenticated verification link returns to the verification URL after
 test('verification happens before a forced password change', function () {
     Notification::fake();
 
-    $user = User::factory()->unverified()->create([
+    $user = User::factory()->withoutTwoFactor()->unverified()->create([
         'role' => 'admin',
         'must_change_password' => true,
     ]);

@@ -103,7 +103,7 @@ it('filters assigned deals by payment status and preserves the filter in paginat
 });
 
 it('redirects collectors to their deals page after login', function () {
-    $collector = User::factory()->create([
+    $collector = User::factory()->withoutTwoFactor()->create([
         'role' => 'collector',
         'password' => 'password',
     ]);

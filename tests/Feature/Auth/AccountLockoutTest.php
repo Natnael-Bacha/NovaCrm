@@ -21,7 +21,7 @@ function clearLoginRateLimit(User $user): void
 }
 
 test('an account locks after five failed login attempts', function () {
-    $user = User::factory()->create(['role' => 'admin']);
+    $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
 
     $fail = fn () => $this->post(route('login'), [
         'email' => $user->email,
@@ -52,7 +52,7 @@ test('an account locks after five failed login attempts', function () {
 });
 
 test('the emailed unlock link verifies email ownership and unlocks the account', function () {
-    $user = User::factory()->create(['role' => 'admin']);
+    $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
 
     for ($attempt = 0; $attempt < 5; $attempt++) {
         $this->post(route('login'), [
@@ -90,7 +90,7 @@ test('the emailed unlock link verifies email ownership and unlocks the account',
 });
 
 test('a tampered unlock link is rejected', function () {
-    $user = User::factory()->create(['role' => 'admin']);
+    $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
 
     for ($attempt = 0; $attempt < 5; $attempt++) {
         $this->post(route('login'), [
@@ -120,7 +120,7 @@ test('a tampered unlock link is rejected', function () {
 });
 
 test('an expired lockout allows login again', function () {
-    $user = User::factory()->create(['role' => 'admin']);
+    $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
 
     for ($attempt = 0; $attempt < 5; $attempt++) {
         $this->post(route('login'), [
@@ -140,7 +140,7 @@ test('an expired lockout allows login again', function () {
 });
 
 test('a successful login clears failed attempts', function () {
-    $user = User::factory()->create(['role' => 'admin']);
+    $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
 
     for ($attempt = 0; $attempt < 4; $attempt++) {
         $this->post(route('login'), [

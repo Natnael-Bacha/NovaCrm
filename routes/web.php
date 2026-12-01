@@ -17,6 +17,7 @@ use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectControllerGet;
 use App\Http\Controllers\RoleChangeRequestController;
+use App\Http\Controllers\TwoFactorSetupController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UnitControllerGet;
 use App\Http\Controllers\UserController;
@@ -35,6 +36,11 @@ Route::post('/auth/refresh', JwtRefreshController::class)
 Route::get('/dashboard', [AuthController::class, 'dashboard'])
     ->middleware('auth')
     ->name('dashboard');
+
+Route::middleware('auth')->controller(TwoFactorSetupController::class)->group(function () {
+    Route::get('/two-factor/setup', 'show')->name('two-factor.setup');
+    Route::post('/two-factor/setup', 'store')->name('two-factor.setup.store');
+});
 
 Route::middleware(['auth', 'role:admin'])->controller(DashboardController::class)->group(function () {
     Route::get('/admin/dashboard', 'index')->name('adminDashboard');

@@ -4,7 +4,7 @@ use App\Models\ImmutableActivity;
 use App\Models\User;
 
 test('successful password login records the last login time', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withoutTwoFactor()->create();
 
     $this->post(route('login'), [
         'email' => $user->email,

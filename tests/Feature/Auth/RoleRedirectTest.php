@@ -16,7 +16,7 @@ test('verified users are redirected to an existing page for their role', functio
 ]);
 
 test('login redirects each role to an existing page', function (string $role, string $routeName) {
-    $user = User::factory()->create(['role' => $role]);
+    $user = User::factory()->withoutTwoFactor()->create(['role' => $role]);
 
     $this->post(route('login'), [
         'email' => $user->email,

@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuthenticateJwtTokens;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsurePasswordIsChanged;
+use App\Http\Middleware\EnsureTwoFactorAuthenticationIsEnabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RoleMiddleware;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AuthenticateJwtTokens::class,
             EnsurePasswordIsChanged::class,
             EnsureEmailIsVerified::class,
+            EnsureTwoFactorAuthenticationIsEnabled::class,
         ]);
         $middleware->alias([
             'role' => RoleMiddleware::class,

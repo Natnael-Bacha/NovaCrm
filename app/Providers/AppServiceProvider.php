@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Actions\Fortify\DisableTwoFactorAuthentication as DisableTwoFactorAuthenticationAction;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Actions\DisableTwoFactorAuthentication as FortifyDisableTwoFactorAuthentication;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -15,7 +17,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(
+            FortifyDisableTwoFactorAuthentication::class,
+            DisableTwoFactorAuthenticationAction::class,
+        );
     }
 
     /**
