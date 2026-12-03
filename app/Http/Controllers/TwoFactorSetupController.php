@@ -14,6 +14,10 @@ use Laravel\Fortify\Fortify;
 
 final class TwoFactorSetupController extends Controller
 {
+    private const PASSWORD_CONFIRMATION_SESSION_KEY = 'two_factor.setup_password_confirmed_until';
+
+    private const PASSWORD_CONFIRMATION_TTL_MINUTES = 5;
+
     public function show(Request $request, EnableTwoFactorAuthentication $enable): Response|RedirectResponse
     {
         $user = $request->user();
@@ -26,6 +30,10 @@ final class TwoFactorSetupController extends Controller
             return redirect()->route('dashboard');
         }
 
+        if (! $this->hasRecentPasswordConfirmation($request)) {
+            return Inertia::render('auth/two-factor-password');
+        }
+
         $enable($user);
 
         return Inertia::render('auth/two-factor-setup', [
@@ -35,8 +43,26 @@ final class TwoFactorSetupController extends Controller
         ]);
     }
 
+    public function confirmPassword(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+        ]);
+
+        $request->session()->put(
+            self::PASSWORD_CONFIRMATION_SESSION_KEY,
+            now()->addMinutes(self::PASSWORD_CONFIRMATION_TTL_MINUTES)->timestamp,
+        );
+
+        return redirect()->route('two-factor.setup');
+    }
+
     public function store(Request $request, ConfirmTwoFactorAuthentication $confirm)
     {
+        if (! $this->hasRecentPasswordConfirmation($request)) {
+            return redirect()->route('two-factor.setup');
+        }
+
         $validated = $request->validate([
             'code' => ['required', 'string'],
         ]);
@@ -59,8 +85,22 @@ final class TwoFactorSetupController extends Controller
             ]);
         }
 
+        $request->session()->forget(self::PASSWORD_CONFIRMATION_SESSION_KEY);
         $request->session()->regenerate();
 
         return Inertia::location(route('dashboard'));
+    }
+
+    private function hasRecentPasswordConfirmation(Request $request): bool
+    {
+        $confirmedUntil = $request->session()->get(self::PASSWORD_CONFIRMATION_SESSION_KEY);
+
+        if (! is_numeric($confirmedUntil) || (int) $confirmedUntil < now()->timestamp) {
+            $request->session()->forget(self::PASSWORD_CONFIRMATION_SESSION_KEY);
+
+            return false;
+        }
+
+        return true;
     }
 }

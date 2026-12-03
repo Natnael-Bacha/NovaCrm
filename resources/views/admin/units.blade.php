@@ -560,6 +560,18 @@
 </div>
 
 <script>
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
+    }
+
     // Store all units data from the server
     const unitsData = @json($units->items()); // Fixed: extract items from paginator
     const projectsData = @json($projects);
@@ -727,7 +739,7 @@
                 const badge = document.createElement('span');
                 badge.className = 'filter-badge inline-flex items-center gap-2 bg-gray-100 px-3 py-1.5 rounded-full text-sm text-gray-700';
                 badge.innerHTML = `
-                    Project: ${project.project_name}
+                    Project: ${escapeHtml(project.project_name)}
                     <span class="remove cursor-pointer text-gray-500 hover:text-red-600 font-bold" onclick="removeFilter('project')">×</span>
                 `;
                 container.appendChild(badge);
@@ -739,7 +751,7 @@
             const badge = document.createElement('span');
             badge.className = 'filter-badge inline-flex items-center gap-2 bg-gray-100 px-3 py-1.5 rounded-full text-sm text-gray-700';
             badge.innerHTML = `
-                Floor: ${floor}
+                Floor: ${escapeHtml(floor)}
                 <span class="remove cursor-pointer text-gray-500 hover:text-red-600 font-bold" onclick="removeFilter('floor')">×</span>
             `;
             container.appendChild(badge);
@@ -755,7 +767,7 @@
             const badge = document.createElement('span');
             badge.className = 'filter-badge inline-flex items-center gap-2 bg-gray-100 px-3 py-1.5 rounded-full text-sm text-gray-700';
             badge.innerHTML = `
-                Status: ${statusLabels[status] || status}
+                Status: ${escapeHtml(statusLabels[status] || status)}
                 <span class="remove cursor-pointer text-gray-500 hover:text-red-600 font-bold" onclick="removeFilter('status')">×</span>
             `;
             container.appendChild(badge);
@@ -893,7 +905,7 @@
         const toast = document.createElement('div');
         toast.id = 'toast';
         toast.className = `fixed top-4 right-4 sm:top-8 sm:right-8 z-[9999] px-4 py-3 sm:px-6 sm:py-4 rounded-xl bg-white shadow-xl border-l-4 ${type === 'success' ? 'border-green-500' : 'border-red-500'} transform translate-x-0 transition-transform duration-300 max-w-[calc(100%-2rem)] sm:max-w-sm`;
-        toast.innerHTML = `<div class="text-slate-800 text-sm">${message}</div>`;
+        toast.innerHTML = `<div class="text-slate-800 text-sm">${escapeHtml(message)}</div>`;
         document.body.appendChild(toast);
 
         setTimeout(() => {

@@ -140,4 +140,12 @@ Before considering the project ready, verify:
 Important
 Do not commit your .env file or any passwords, API keys, or other secrets to the repository.
 
+Audit Log Storage and Integrity
+Audit log descriptions, properties, usernames, IP addresses, and reasons are encrypted with the Laravel application key. Back up and preserve APP_KEY; changing it without re-encrypting the audit log will make existing entries unreadable and invalidate integrity checks.
+Activity-log rows cannot be updated. Database triggers reject premature or out-of-sequence deletes, and each entry is linked to the preceding entry with a keyed SHA-256 hash. Search uses keyed hashes rather than storing searchable text in plaintext.
+Audit logs are retained for 12 calendar months, then the scheduled `audit:prune` command deletes expired entries in sequence order. A checkpoint preserves verification of the retained chain after older encrypted payloads are removed. Resolved alert records are purged 12 months after resolution; unresolved alerts remain active until an administrator resolves them. Configure Laravel's scheduler in production (for example, run `php artisan schedule:run` every minute) for daily pruning to execute.
+Security alerts are created for five failed sign-ins from the same account or IP within 10 minutes, account lockouts, access-control changes, and service failures. Alerts appear on the admin dashboard and are emailed to all admin users. The scheduled `security:escalate-alerts` command repeats email reminders every 15 minutes until an admin acknowledges the alert. Acknowledgment stops reminders; admins should review the audit log, contain the issue, and resolve it only after mitigation is verified. If containment is not possible, escalate immediately to the organization's security or operations lead. Configure Laravel's mail transport and scheduler for these notifications and reminders to work.
+Verify the stored chain after deployment or during incident response with:
+php artisan audit:verify
+
 

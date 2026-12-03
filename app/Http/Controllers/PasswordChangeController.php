@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Notifications\PasswordChangeCode;
 use App\Rules\NotBreachedPassword;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -140,6 +141,11 @@ class PasswordChangeController extends Controller
             'password' => $passwordHash,
             'must_change_password' => false,
         ]);
+        app(AuditLogger::class)->record(
+            'security.password.changed',
+            subject: $user,
+            actor: $user,
+        );
 
         Cache::forget($this->pendingKey($token));
         $request->session()->forget(self::PENDING_SESSION_KEY);

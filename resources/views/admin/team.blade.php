@@ -650,7 +650,7 @@
                                     </button>
 
                                     <button 
-                                        onclick="confirmDelete({{ $team->id }}, '{{ $team->full_name }}', {{ $team->leads()->exists() ? 'true' : 'false' }})"
+                                        onclick="confirmDelete({{ $team->id }}, @js($team->full_name), {{ $team->leads()->exists() ? 'true' : 'false' }})"
                                         class="action-btn delete-btn"
                                         title="Delete User"
                                     >
@@ -661,7 +661,7 @@
                                     @if($team->isInactiveForThreeMonths())
                                     <button
                                         type="button"
-                                        onclick="confirmDelete({{ $team->id }}, '{{ $team->full_name }}', {{ $team->leads()->exists() ? 'true' : 'false' }}, '{{ route('deleteInactiveUser', $team) }}')"
+                                        onclick="confirmDelete({{ $team->id }}, @js($team->full_name), {{ $team->leads()->exists() ? 'true' : 'false' }}, '{{ route('deleteInactiveUser', $team) }}')"
                                         class="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
                                         title="Remove member inactive for at least 3 months"
                                     >
@@ -1117,6 +1117,18 @@
 
     <!-- JavaScript -->
     <script>
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, function (char) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                }[char];
+            });
+        }
+
         // Toast System
         function showToast(message, type = 'success') {
             const container = document.getElementById('toastContainer');
@@ -1124,7 +1136,7 @@
             toast.className = `toast toast-${type}`;
             toast.innerHTML = `
                 <span class="toast-icon">${type === 'success' ? '✓' : '✕'}</span>
-                <span class="toast-message">${message}</span>
+                <span class="toast-message">${escapeHtml(message)}</span>
                 <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
             `;
             container.appendChild(toast);

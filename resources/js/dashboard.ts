@@ -1,19 +1,42 @@
 import ApexCharts from 'apexcharts';
 
+type ChartSeries = {
+    name: string;
+    data: number[];
+};
+
 type ChartData = {
     labels?: string[];
-    data?: number[];
+    data: number[];
     colors?: string[];
 };
+
+type SecurityTrendData = {
+    labels: string[];
+    series: ChartSeries[];
+};
+
+type DashboardChartData = ChartData | SecurityTrendData;
 
 const numberFormatter = (value: number) => new Intl.NumberFormat('en-US').format(value);
 const currencyFormatter = (value: number) => `$${numberFormatter(value)}`;
 
 function dataOf(key: string): ChartData | null {
-    const charts = (window as { dashboardCharts?: Record<string, ChartData> }).dashboardCharts;
+    const charts = (window as { dashboardCharts?: Record<string, DashboardChartData> }).dashboardCharts;
     const data = charts?.[key];
 
-    if (!data || !data.data || data.data.length === 0) {
+    if (!data || !('data' in data) || data.data.length === 0) {
+        return null;
+    }
+
+    return data;
+}
+
+function securityTrendData(): SecurityTrendData | null {
+    const charts = (window as { dashboardCharts?: Record<string, DashboardChartData> }).dashboardCharts;
+    const data = charts?.securityTrends;
+
+    if (!data || !('series' in data) || data.series.length === 0) {
         return null;
     }
 
@@ -42,10 +65,10 @@ function renderDonut(elementId: string, key: string, fallbackPalette: string[]):
         legend: { position: 'bottom', fontSize: '13px' },
         dataLabels: {
             enabled: true,
-            formatter: (value: number, opts: { seriesIndex: number }) => {
-                const total = data.data.reduce((sum, n) => sum + n, 0);
-                const count = data.data[opts.seriesIndex];
-                return `${numberFormatter(count)} (${Math.round(value)}%)`;
+            formatter: (value, opts) => {
+                const count = data.data[opts?.seriesIndex ?? 0] ?? 0;
+
+                return `${numberFormatter(count)} (${Math.round(Number(value))}%)`;
             },
         },
         tooltip: { y: { formatter: (value: number) => `${numberFormatter(value)} units` } },
@@ -101,7 +124,7 @@ function renderLine(elementId: string, key: string): void {
         labels: data.labels,
         colors: ['#2563EB'],
         stroke: { curve: 'smooth', width: 3 },
-        fill: { gradient: { enabled: true, opacityFrom: 0.35, opacityTo: 0.04, stops: [0, 90] } },
+        fill: { gradient: { opacityFrom: 0.35, opacityTo: 0.04, stops: [0, 90] } },
         markers: { size: 4, strokeWidth: 0, hover: { size: 6 } },
         dataLabels: { enabled: false },
         xaxis: { labels: { style: { fontSize: '12px' } } },
@@ -133,8 +156,42 @@ function renderProgress(elementId: string, key: string): void {
     }).render();
 }
 
+function renderSecurityTrends(): void {
+    const element = document.getElementById('securityTrendChart');
+    const data = securityTrendData();
+
+    if (!element || !data) {
+        return;
+    }
+
+    new ApexCharts(element, {
+        chart: {
+            type: 'line',
+            height: 340,
+            fontFamily: 'inherit',
+            toolbar: { show: false },
+            animations: { easing: 'easeinout', speed: 700 },
+        },
+        series: data.series,
+        colors: ['#16A34A', '#DC2626', '#F59E0B', '#7C3AED', '#64748B'],
+        stroke: { curve: 'smooth', width: 3 },
+        markers: { size: 3, hover: { size: 5 } },
+        dataLabels: { enabled: false },
+        xaxis: { categories: data.labels, labels: { style: { fontSize: '12px' } } },
+        yaxis: {
+            min: 0,
+            forceNiceScale: true,
+            labels: { formatter: (value: number) => numberFormatter(Math.floor(value)) },
+        },
+        tooltip: { y: { formatter: (value: number) => `${numberFormatter(value)} events` } },
+        legend: { position: 'bottom', fontSize: '12px' },
+        grid: { borderColor: 'rgba(15, 40, 111, 0.08)' },
+    }).render();
+}
+
 renderDonut('unitStatusChart', 'unitStatus', ['#0F286F', '#3B82F6', '#93C5FD', '#60A5FA']);
 renderBar('leadPipelineChart', 'leadPipeline');
 renderLine('salesTrendChart', 'salesTrend');
 renderDonut('leadSourcesChart', 'leadSources', ['#0F286F', '#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#BFDBFE']);
 renderProgress('projectProgressChart', 'projectProgress');
+renderSecurityTrends();

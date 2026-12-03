@@ -301,6 +301,18 @@
 </div>
 
 <script>
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
+    }
+
     // Store leads data – this is now mutable so we can keep it in sync
     let leadsData = @json($leads);
 
@@ -354,7 +366,7 @@
         const toast = document.createElement('div');
         toast.id = 'toast';
         toast.className = `fixed top-4 right-4 sm:top-8 sm:right-8 z-[9999] px-4 py-3 sm:px-6 sm:py-4 rounded-xl bg-white shadow-xl border-l-4 ${type === 'success' ? 'border-green-500' : 'border-red-500'} transform translate-x-0 transition-transform duration-300 max-w-[calc(100%-2rem)] sm:max-w-sm`;
-        toast.innerHTML = `<div class="text-slate-800 text-sm">${message}</div>`;
+        toast.innerHTML = `<div class="text-slate-800 text-sm">${escapeHtml(message)}</div>`;
         document.body.appendChild(toast);
 
         setTimeout(() => {
@@ -601,39 +613,39 @@
         content.innerHTML = `
             <div class="col-span-1 sm:col-span-2 lead-detail-field">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Full Name</div>
-                <div class="text-sm sm:text-base text-gray-800 py-1">${lead.full_name || 'N/A'}</div>
+                <div class="text-sm sm:text-base text-gray-800 py-1">${escapeHtml(lead.full_name || 'N/A')}</div>
             </div>
             <div class="lead-detail-field">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Email</div>
-                <div class="text-sm sm:text-base text-gray-800 py-1">${lead.email || 'N/A'}</div>
+                <div class="text-sm sm:text-base text-gray-800 py-1">${escapeHtml(lead.email || 'N/A')}</div>
             </div>
             <div class="lead-detail-field">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Phone</div>
-                <div class="text-sm sm:text-base text-gray-800 py-1">${lead.phone || 'N/A'}</div>
+                <div class="text-sm sm:text-base text-gray-800 py-1">${escapeHtml(lead.phone || 'N/A')}</div>
             </div>
             <div class="lead-detail-field">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Lead Type</div>
-                <div class="text-sm sm:text-base text-gray-800 py-1">${capitalize(lead.lead_type) || 'N/A'}</div>
+                <div class="text-sm sm:text-base text-gray-800 py-1">${escapeHtml(capitalize(lead.lead_type) || 'N/A')}</div>
             </div>
             <div class="lead-detail-field">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Lead Source</div>
-                <div class="text-sm sm:text-base text-gray-800 py-1">${capitalize(lead.lead_source) || 'N/A'}</div>
+                <div class="text-sm sm:text-base text-gray-800 py-1">${escapeHtml(capitalize(lead.lead_source) || 'N/A')}</div>
             </div>
             <div class="lead-detail-field">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Budget Range</div>
-                <div class="text-sm sm:text-base text-gray-800 py-1">${lead.budget_range || 'N/A'}</div>
+                <div class="text-sm sm:text-base text-gray-800 py-1">${escapeHtml(lead.budget_range || 'N/A')}</div>
             </div>
             <div class="lead-detail-field">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Preferred Location</div>
-                <div class="text-sm sm:text-base text-gray-800 py-1">${lead.preferred_location || 'N/A'}</div>
+                <div class="text-sm sm:text-base text-gray-800 py-1">${escapeHtml(lead.preferred_location || 'N/A')}</div>
             </div>
             <div class="lead-detail-field">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Current Stage</div>
-                <div class="text-sm sm:text-base text-gray-800 py-1">${dbToDisplayMap[lead.current_stage] || lead.current_stage || 'Unknown'}</div>
+                <div class="text-sm sm:text-base text-gray-800 py-1">${escapeHtml(dbToDisplayMap[lead.current_stage] || lead.current_stage || 'Unknown')}</div>
             </div>
             <div class="lead-detail-field">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Agent ID</div>
-                <div class="text-sm sm:text-base text-gray-800 py-1">${lead.agent_id || 'Not assigned'}</div>
+                <div class="text-sm sm:text-base text-gray-800 py-1">${escapeHtml(lead.agent_id || 'Not assigned')}</div>
             </div>
         `;
         openModal('leadDetailModal');

@@ -2,6 +2,9 @@
 
 use App\Models\ImmutableActivity;
 use App\Models\User;
+use App\Services\ActivityLogCryptography;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 
 test('team registrations and removals are recorded with their reason', function () {
     $admin = User::factory()->create(['role' => 'admin']);
@@ -19,12 +22,21 @@ test('team registrations and removals are recorded with their reason', function 
 
     $teamMember = User::query()->where('email', 'new-member@example.com')->sole();
     $registration = ImmutableActivity::query()->inLog('role_changes')->sole();
+    $accountAudit = ImmutableActivity::query()
+        ->where('log_name', 'audit')
+        ->where('event', 'data.created')
+        ->where('subject_type', User::class)
+        ->where('subject_id', $teamMember->id)
+        ->sole();
 
     expect($registration->reason)->toBe('registration')
         ->and($registration->getExtraProperty('role'))->toBe('collector')
         ->and($registration->ip_address)->toBe('127.0.0.1')
         ->and($registration->causer->is($admin))->toBeTrue()
-        ->and($registration->subject->is($teamMember))->toBeTrue();
+        ->and($registration->subject->is($teamMember))->toBeTrue()
+        ->and($accountAudit->actor_username)->toBe($admin->email)
+        ->and($accountAudit->ip_address)->toBe('127.0.0.1')
+        ->and($accountAudit->properties->toJson())->not->toContain('password');
 
     $this->put(route('deleteUser', $teamMember))
         ->assertSessionHasErrors('current_password');
@@ -54,13 +66,13 @@ test('team registrations and removals are recorded with their reason', function 
 
     $this->get(route('admin.activity-log'))
         ->assertOk()
-        ->assertSee('Team Activity')
-        ->assertSee('Reason')
-        ->assertSee('Registration')
-        ->assertSee('Removal')
+        ->assertSee('Audit Log')
+        ->assertSee('Action performed')
+        ->assertSee('Team member registered')
+        ->assertSee('Team member removed')
         ->assertSee('IP address')
         ->assertSee('127.0.0.1')
-        ->assertSee('Collector')
+        ->assertSee('collector')
         ->assertSee('New Team Member');
 });
 
@@ -76,7 +88,7 @@ test('team activity can be filtered by an inclusive date range', function () {
         activity('role_changes')
             ->withProperties(['full_name' => $entry['name']])
             ->tap(fn ($activity) => $activity->reason = 'registration')
-            ->createdAt(\Illuminate\Support\Carbon::parse($entry['date']))
+            ->createdAt(Carbon::parse($entry['date']))
             ->log('Team member registered');
     }
 
@@ -116,6 +128,17 @@ test('team activity search matches member details and IP address', function () {
             })
             ->log('Team member registered');
     }
+
+    $otherMemberAudit = ImmutableActivity::query()
+        ->inLog('role_changes')
+        ->get()
+        ->first(fn ($activity) => $activity->getExtraProperty('email') === 'other@example.com');
+    $otherMemberStored = DB::table('activity_log')->where('id', $otherMemberAudit->id)->first();
+    $ipSearchHashes = app(ActivityLogCryptography::class)->searchHashes('203.0.113.20');
+
+    expect($otherMemberAudit->ip_address)->toBe('203.0.113.20')
+        ->and(collect($ipSearchHashes)->contains(fn ($hash) => str_contains($otherMemberStored->search_index, $hash)))
+        ->toBeTrue();
 
     $this->get(route('admin.activity-log', ['search' => 'searchable@example.com']))
         ->assertOk()

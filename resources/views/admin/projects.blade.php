@@ -467,6 +467,18 @@
 </div>
 
 <script>
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
+    }
+
     // Store the edit project ID when there are errors
     @if($errors->any() && session('edit_error'))
         document.addEventListener('DOMContentLoaded', function() {
@@ -574,7 +586,7 @@
         const toast = document.createElement('div');
         toast.id = 'toast';
         toast.className = `fixed top-4 right-4 sm:top-8 sm:right-8 z-[9999] px-4 py-3 sm:px-6 sm:py-4 rounded-xl bg-white shadow-xl border-l-4 ${type === 'success' ? 'border-green-500' : 'border-red-500'} transform translate-x-0 transition-transform duration-300 max-w-[calc(100%-2rem)] sm:max-w-sm`;
-        toast.innerHTML = `<div class="text-slate-800 text-sm">${message}</div>`;
+        toast.innerHTML = `<div class="text-slate-800 text-sm">${escapeHtml(message)}</div>`;
         document.body.appendChild(toast);
 
         setTimeout(() => {

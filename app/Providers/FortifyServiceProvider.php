@@ -72,7 +72,9 @@ class FortifyServiceProvider extends ServiceProvider
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
 
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
+        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge', [
+            'csrfToken' => csrf_token(),
+        ]));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }
@@ -84,6 +86,14 @@ class FortifyServiceProvider extends ServiceProvider
     {
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
+        });
+
+        RateLimiter::for('two-factor-enrollment-password', function (Request $request) {
+            return Limit::perMinute(5)->by($request->user()->getAuthIdentifier().'|'.$request->ip());
+        });
+
+        RateLimiter::for('two-factor-enrollment-confirmation', function (Request $request) {
+            return Limit::perMinute(5)->by($request->user()->getAuthIdentifier().'|'.$request->ip());
         });
 
         RateLimiter::for('login', function (Request $request) {

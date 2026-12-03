@@ -8,8 +8,8 @@ return [
     'enabled' => env('ACTIVITY_LOGGER_ENABLED', true),
 
     /*
-     * When the clean-command is executed, all recording activities older than
-     * the number of days specified here will be deleted.
+     * The application uses audit:prune with a 12-calendar-month cutoff.
+     * Database triggers constrain deletion to the expired chain prefix.
      */
     'delete_records_older_than_days' => 365,
 

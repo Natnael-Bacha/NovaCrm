@@ -16,7 +16,13 @@ class HandleAppearance
      */
     public function handle(Request $request, Closure $next): Response
     {
-        View::share('appearance', $request->cookie('appearance') ?? 'system');
+        $appearance = $request->cookie('appearance');
+
+        if (! in_array($appearance, ['system', 'light', 'dark'], true)) {
+            $appearance = 'system';
+        }
+
+        View::share('appearance', $appearance);
 
         return $next($request);
     }

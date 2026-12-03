@@ -7,6 +7,7 @@ use App\Models\Lead;
 use App\Models\Project;
 use App\Models\Unit;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class LeadControllerGet extends Controller
@@ -45,55 +46,60 @@ class LeadControllerGet extends Controller
 
         $projects = Project::all();
         $units = Unit::all();
-      
-                    return view('admin.leads', compact(
+
+        return view('admin.leads', compact(
             'agents',
             'collectors',
             'leads',
             'projects',
             'units',
             'deals'
-        ));   
-  
+        ));
+
     }
 
-public function supervisorLeads()
-{
-    $this->authorize('viewAny', Lead::class);
+    public function supervisorLeads(Request $request)
+    {
+        $this->authorize('viewAny', Lead::class);
 
-    $supervisor = Auth::user();
+        $validated = $request->validate([
+            'stage' => ['nullable', 'string', 'in:new,contacted,qualified,site visit,proposal sent,initial payment,completed,lost'],
+            'agent' => ['nullable', 'integer', 'exists:users,id'],
+        ]);
 
-    $agents = User::agentsUsers()
-        ->where('supervisor_id', $supervisor->id)
-        ->select('id', 'full_name')
-        ->orderBy('full_name')
-        ->get();
+        $supervisor = Auth::user();
 
-    $leads = Lead::with('agent')
-        ->whereHas('agent', function ($query) use ($supervisor) {
-            $query->where('supervisor_id', $supervisor->id);
-        })
+        $agents = User::agentsUsers()
+            ->where('supervisor_id', $supervisor->id)
+            ->select('id', 'full_name')
+            ->orderBy('full_name')
+            ->get();
 
-        // Filter by stage
-        ->when(request('stage'), function ($query, $stage) {
-            $query->where('current_stage', $stage);
-        })
+        $leads = Lead::with('agent')
+            ->whereHas('agent', function ($query) use ($supervisor) {
+                $query->where('supervisor_id', $supervisor->id);
+            })
 
-        // Filter by agent
-        ->when(request('agent'), function ($query, $agentId) use ($supervisor) {
-            $query->where('agent_id', $agentId)
-                  ->whereHas('agent', function ($agentQuery) use ($supervisor) {
-                      $agentQuery->where('supervisor_id', $supervisor->id);
-                  });
-        })
+            // Filter by stage
+            ->when($validated['stage'] ?? null, function ($query, $stage) {
+                $query->where('current_stage', $stage);
+            })
 
-        ->orderBy('created_at', 'desc')
-        ->paginate(5, ['*'], 'leads_page')
-        ->withQueryString();
+            // Filter by agent
+            ->when($validated['agent'] ?? null, function ($query, $agentId) use ($supervisor) {
+                $query->where('agent_id', $agentId)
+                    ->whereHas('agent', function ($agentQuery) use ($supervisor) {
+                        $agentQuery->where('supervisor_id', $supervisor->id);
+                    });
+            })
 
-    return view('supervisor.leads', compact(
-        'agents',
-        'leads'
-    ));
-}
+            ->orderBy('created_at', 'desc')
+            ->paginate(5, ['*'], 'leads_page')
+            ->withQueryString();
+
+        return view('supervisor.leads', compact(
+            'agents',
+            'leads'
+        ));
+    }
 }

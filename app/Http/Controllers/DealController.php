@@ -125,27 +125,27 @@ class DealController extends Controller
 
             if ($validated['payment_status'] === 'partial_payment') {
 
-                $deal->lead()->update([
+                $deal->lead()->firstOrFail()->update([
                     'current_stage' => 'initial payment',
                 ]);
 
-                $deal->unit()->update([
+                $deal->unit()->firstOrFail()->update([
                     'status' => 'reserved',
                 ]);
 
             } elseif ($validated['payment_status'] === 'fully_paid') {
 
-                $deal->lead()->update([
+                $deal->lead()->firstOrFail()->update([
                     'current_stage' => 'completed',
                 ]);
 
-                $deal->unit()->update([
+                $deal->unit()->firstOrFail()->update([
                     'status' => 'sold',
                 ]);
 
             } elseif ($validated['payment_status'] === 'pending') {
 
-                $deal->unit()->update([
+                $deal->unit()->firstOrFail()->update([
                     'status' => 'reserved',
                 ]);
             }
@@ -192,27 +192,27 @@ class DealController extends Controller
 
             if ($validated['payment_status'] === 'partial_payment') {
 
-                $deal->lead()->update([
+                $deal->lead()->firstOrFail()->update([
                     'current_stage' => 'initial payment',
                 ]);
 
-                $deal->unit()->update([
+                $deal->unit()->firstOrFail()->update([
                     'status' => 'reserved',
                 ]);
 
             } elseif ($validated['payment_status'] === 'fully_paid') {
 
-                $deal->lead()->update([
+                $deal->lead()->firstOrFail()->update([
                     'current_stage' => 'completed',
                 ]);
 
-                $deal->unit()->update([
+                $deal->unit()->firstOrFail()->update([
                     'status' => 'sold',
                 ]);
 
             } elseif ($validated['payment_status'] === 'pending') {
 
-                $deal->unit()->update([
+                $deal->unit()->firstOrFail()->update([
                     'status' => 'reserved',
                 ]);
             }

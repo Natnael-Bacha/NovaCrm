@@ -3,15 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\Deal;
+use App\Models\ImmutableActivity;
 use App\Models\Lead;
 use App\Models\Project;
+use App\Models\SecurityAlert;
 use App\Models\Unit;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
+use InvalidArgumentException;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $period = request('period', '7D');
+        $validated = $request->validate([
+            'period' => ['nullable', 'string', 'in:7D,30D,90D,All,Custom'],
+        ]);
+
+        $period = $validated['period'] ?? '7D';
         $dateQuery = function ($query) use ($period) {
             if ($period === '7D') {
                 $query->where('created_at', '>=', now()->subDays(7));
@@ -41,14 +50,14 @@ class DashboardController extends Controller
         ];
 
         $trends = [
-            'total_leads' => $this->getTrend(\App\Models\Lead::class),
-            'new_leads' => $this->getTrend(\App\Models\Lead::class, fn($q) => $q->where('current_stage', 'new')),
-            'active_leads' => $this->getTrend(\App\Models\Lead::class, fn($q) => $q->whereIn('current_stage', ['contacted', 'qualified', 'site visit', 'proposal sent', 'initial payment'])),
-            'completed_leads' => $this->getTrend(\App\Models\Lead::class, fn($q) => $q->where('current_stage', 'completed')),
-            'completed_deals' => $this->getTrend(\App\Models\Deal::class, fn($q) => $q->where('payment_status', 'fully_paid')),
-            'total_sales' => $this->getTrendSum(\App\Models\Deal::class, 'deal_amount', fn($q) => $q->where('payment_status', 'fully_paid')),
-            'available_units' => $this->getTrend(\App\Models\Unit::class, fn($q) => $q->where('status', 'available')),
-            'sold_units' => $this->getTrend(\App\Models\Unit::class, fn($q) => $q->where('status', 'sold')),
+            'total_leads' => $this->getTrend(Lead::class),
+            'new_leads' => $this->getTrend(Lead::class, fn ($q) => $q->where('current_stage', 'new')),
+            'active_leads' => $this->getTrend(Lead::class, fn ($q) => $q->whereIn('current_stage', ['contacted', 'qualified', 'site visit', 'proposal sent', 'initial payment'])),
+            'completed_leads' => $this->getTrend(Lead::class, fn ($q) => $q->where('current_stage', 'completed')),
+            'completed_deals' => $this->getTrend(Deal::class, fn ($q) => $q->where('payment_status', 'fully_paid')),
+            'total_sales' => $this->getTrendSum(Deal::class, 'deal_amount', fn ($q) => $q->where('payment_status', 'fully_paid')),
+            'available_units' => $this->getTrend(Unit::class, fn ($q) => $q->where('status', 'available')),
+            'sold_units' => $this->getTrend(Unit::class, fn ($q) => $q->where('status', 'sold')),
         ];
 
         $sparklines = [];
@@ -86,73 +95,192 @@ class DashboardController extends Controller
             'projectProgress' => $this->projectProgressChart(),
         ];
 
-        return view('admin.dashboard', compact('stats', 'recentLeads', 'projects', 'charts', 'sparklines'));
+        $securityMonitoring = $this->securityMonitoringData();
+        $charts['securityTrends'] = $securityMonitoring['chart'];
+        $securityStats = $securityMonitoring['stats'];
+        $recentSecurityActivity = $securityMonitoring['recent_activity'];
+        $securityAlerts = SecurityAlert::query()
+            ->whereIn('status', ['open', 'acknowledged'])
+            ->with('acknowledgedBy')
+            ->orderByRaw("CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 ELSE 2 END")
+            ->orderByDesc('last_seen_at')
+            ->get();
+
+        return view('admin.dashboard', compact(
+            'stats',
+            'recentLeads',
+            'projects',
+            'charts',
+            'sparklines',
+            'securityStats',
+            'recentSecurityActivity',
+            'securityAlerts',
+        ));
     }
 
-    protected function getTrend($modelClass, $condition = null) {
+    /**
+     * @return array{
+     *     stats: array<string, int>,
+     *     chart: array{labels: list<string>, series: list<array{name: string, data: list<int>}>},
+     *     recent_activity: Collection<int, ImmutableActivity>
+     * }
+     */
+    private function securityMonitoringData(): array
+    {
+        $seriesDefinitions = [
+            'Successful sign-ins' => [
+                'authentication.succeeded',
+                'authentication.two_factor.succeeded',
+            ],
+            'Failed sign-ins' => [
+                'authentication.failed',
+                'authentication.two_factor.failed',
+                'authentication.locked_out',
+            ],
+            'Security alerts' => ['security.alert'],
+            'Access denials' => ['authorization.denied'],
+            'Service failures' => ['service.failure'],
+        ];
+        $allEvents = array_values(array_unique(array_merge(...array_values($seriesDefinitions))));
+        $countEventsSince = function (array $events, $since): int {
+            return ImmutableActivity::query()
+                ->where('log_name', 'audit')
+                ->whereIn('event', $events)
+                ->where('created_at', '>=', $since)
+                ->count();
+        };
+        $now = now();
+
+        $stats = [
+            'successful_sign_ins_24h' => $countEventsSince($seriesDefinitions['Successful sign-ins'], $now->subHours(24)),
+            'failed_sign_ins_24h' => $countEventsSince($seriesDefinitions['Failed sign-ins'], $now->subHours(24)),
+            'security_alerts_7d' => $countEventsSince($seriesDefinitions['Security alerts'], $now->subDays(7)),
+            'access_denials_7d' => $countEventsSince($seriesDefinitions['Access denials'], $now->subDays(7)),
+            'service_failures_7d' => $countEventsSince($seriesDefinitions['Service failures'], $now->subDays(7)),
+        ];
+
+        $dates = collect(range(13, 0))
+            ->map(fn (int $offset) => now()->subDays($offset));
+        $dailyEvents = ImmutableActivity::query()
+            ->where('log_name', 'audit')
+            ->whereIn('event', $allEvents)
+            ->where('created_at', '>=', $dates->first()->copy()->startOfDay())
+            ->selectRaw('DATE(created_at) as activity_date, event, COUNT(*) as total')
+            ->groupBy('activity_date', 'event')
+            ->get();
+        $series = [];
+
+        foreach ($seriesDefinitions as $name => $events) {
+            $series[] = [
+                'name' => $name,
+                'data' => $dates->map(function ($date) use ($dailyEvents, $events): int {
+                    return (int) $dailyEvents
+                        ->where('activity_date', $date->format('Y-m-d'))
+                        ->whereIn('event', $events)
+                        ->sum('total');
+                })->all(),
+            ];
+        }
+
+        $recentActivity = ImmutableActivity::query()
+            ->where('log_name', 'audit')
+            ->whereIn('event', $allEvents)
+            ->where('created_at', '>=', $dates->first()->copy()->startOfDay())
+            ->with('causer')
+            ->latest()
+            ->limit(8)
+            ->get();
+
+        return [
+            'stats' => $stats,
+            'chart' => [
+                'labels' => $dates->map(fn ($date) => $date->format('M j'))->all(),
+                'series' => $series,
+            ],
+            'recent_activity' => $recentActivity,
+        ];
+    }
+
+    protected function getTrend($modelClass, $condition = null)
+    {
         $startDate = now()->subDays(6)->startOfDay();
         $query = $modelClass::where('created_at', '>=', $startDate)
             ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
             ->groupBy('date');
-        
+
         if ($condition) {
             $condition($query);
         }
-        
+
         $results = $query->pluck('count', 'date');
-        
+
         $trend = [];
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i)->format('Y-m-d');
             $trend[] = $results[$date] ?? 0;
         }
+
         return $trend;
     }
 
-    protected function getTrendSum($modelClass, $column, $condition = null) {
+    protected function getTrendSum($modelClass, $column, $condition = null)
+    {
+        if (! in_array($column, ['deal_amount'], true)) {
+            throw new InvalidArgumentException(sprintf('Unsupported trend sum column [%s].', $column));
+        }
+
         $startDate = now()->subDays(6)->startOfDay();
         $query = $modelClass::where('created_at', '>=', $startDate)
             ->selectRaw('DATE(created_at) as date, SUM('.$column.') as sum')
             ->groupBy('date');
-        
+
         if ($condition) {
             $condition($query);
         }
-        
+
         $results = $query->pluck('sum', 'date');
-        
+
         $trend = [];
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i)->format('Y-m-d');
             $trend[] = $results[$date] ?? 0;
         }
+
         return $trend;
     }
 
-    protected function generateSparklinePath($data) {
-        if (empty($data)) return 'M0 30 L100 30';
+    protected function generateSparklinePath($data)
+    {
+        if (empty($data)) {
+            return 'M0 30 L100 30';
+        }
         $max = max($data);
         $min = min($data);
         if ($max == $min) {
             $max = $min + 1;
         }
-        
+
         $points = [];
         $count = count($data);
         $xStep = 100 / max(1, $count - 1);
-        
+
         foreach ($data as $index => $value) {
             $x = $index * $xStep;
             $y = 28 - (($value - $min) / ($max - $min)) * 26;
-            $points[] = ($index === 0 ? 'M' : 'L') . "$x $y";
+            $points[] = ($index === 0 ? 'M' : 'L')."$x $y";
         }
+
         return implode(' ', $points);
     }
 
-    protected function generateSparklineFill($data) {
+    protected function generateSparklineFill($data)
+    {
         $path = $this->generateSparklinePath($data);
-        if ($path === 'M0 30 L100 30') return 'M0 30 L100 30 Z';
-        return $path . ' L100 30 L0 30 Z';
+        if ($path === 'M0 30 L100 30') {
+            return 'M0 30 L100 30 Z';
+        }
+
+        return $path.' L100 30 L0 30 Z';
     }
 
     protected function unitStatusChart(): array

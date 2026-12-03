@@ -95,11 +95,23 @@ it('filters assigned deals by payment status and preserves the filter in paginat
     ]));
 
     $response->assertOk();
-    $response->assertViewHas('deals', fn ($deals) => $deals->total() === 11);
-    $response->assertSee('Collector Customer 200');
+    $response->assertViewHas('deals', fn ($deals) => $deals->total() === 11
+        && $deals->getCollection()->count() === 10
+        && $deals->getCollection()->every(fn (Deal $deal) => $deal->payment_status === 'pending'));
     $response->assertDontSee('Collector Customer 299');
     $response->assertSee('onchange="this.form.requestSubmit()"', false);
     $response->assertSee('payment_status=pending', false);
+
+    $secondPage = $this->get(route('collector.deals', [
+        'payment_status' => 'pending',
+        'page' => 2,
+    ]));
+
+    $secondPage->assertOk();
+    $secondPage->assertViewHas('deals', fn ($deals) => $deals->total() === 11
+        && $deals->getCollection()->count() === 1
+        && $deals->getCollection()->every(fn (Deal $deal) => $deal->payment_status === 'pending'));
+    $secondPage->assertSee('payment_status=pending', false);
 });
 
 it('redirects collectors to their deals page after login', function () {

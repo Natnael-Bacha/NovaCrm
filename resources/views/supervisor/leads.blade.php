@@ -653,7 +653,7 @@
 
                                         <select
                                             name="current_stage"
-                                            x-data="{ stage: '{{ $lead->current_stage }}' }"
+                                            x-data="{ stage: @js($lead->current_stage) }"
                                             x-model="stage"
                                             @change="updateStage(
                                                 {{ $lead->id }},

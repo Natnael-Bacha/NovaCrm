@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Notifications\AccountLocked;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -55,6 +56,11 @@ class AuthController extends Controller
 
         if ($user && $this->isLocked($user)) {
             $remaining = $this->remainingLockMinutes($user);
+            app(AuditLogger::class)->record(
+                'authentication.login.blocked',
+                ['reason' => 'account_locked'],
+                actorUsername: $user->email,
+            );
 
             return back()->withErrors([
                 'email' => "Your account is temporarily locked. Try again in {$remaining} minute(s) or use the unlock link sent to your email.",
@@ -113,6 +119,11 @@ class AuthController extends Controller
         }
 
         $this->clearLockout($user);
+        app(AuditLogger::class)->record(
+            'security.account.unlocked',
+            subject: $user,
+            actorUsername: $user->email,
+        );
 
         return redirect()->route('login')->with('status', 'Your account has been unlocked. You can now sign in.');
     }

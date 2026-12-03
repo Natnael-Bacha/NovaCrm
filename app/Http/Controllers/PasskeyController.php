@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +16,8 @@ use Throwable;
 
 class PasskeyController extends Controller
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     public function index(Request $request): View
     {
         $this->ensureAdmin($request);
@@ -60,6 +63,10 @@ class PasskeyController extends Controller
             ]);
         }
 
+        $this->audit->record('administration.passkey.created', [
+            'name' => $validated['name'],
+        ]);
+
         return back()->with('success', 'Passkey added successfully.');
     }
 
@@ -76,6 +83,11 @@ class PasskeyController extends Controller
         abort_unless((int) $passkey->authenticatable_id === (int) $request->user()->id, 403);
 
         $passkey->delete();
+        $this->audit->record(
+            'administration.passkey.deleted',
+            ['passkey_id' => $passkeyId],
+            $passkey,
+        );
 
         return back()->with('success', 'Passkey removed successfully.');
     }

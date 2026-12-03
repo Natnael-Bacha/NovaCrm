@@ -53,11 +53,11 @@ class LeadController extends Controller
         $this->authorize('delete', $lead);
 
         DB::transaction(function () use ($lead) {
-
-            Deal::where('lead_id', $lead->id)->delete();
+            Deal::where('lead_id', $lead->id)->get()->each(
+                fn (Deal $deal) => $deal->delete(),
+            );
 
             $lead->delete();
-
         });
 
         return redirect()->back()

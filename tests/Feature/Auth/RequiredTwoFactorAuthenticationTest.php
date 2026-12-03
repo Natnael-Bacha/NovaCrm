@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\TwoFactorAuthenticationChanged;
 use Inertia\Testing\AssertableInertia as Assert;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -20,6 +22,16 @@ test('the required two factor setup page renders a QR code and secret', function
         ->get(route('two-factor.setup'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/two-factor-password'),
+        );
+
+    $this->post(route('two-factor.setup.confirm-password'), [
+        'current_password' => 'password',
+    ])->assertRedirect(route('two-factor.setup'));
+
+    $this->get(route('two-factor.setup'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
             ->component('auth/two-factor-setup')
             ->where('qrCode', fn ($value) => is_string($value) && str_contains($value, '<svg'))
             ->where('secretKey', fn ($value) => is_string($value) && $value !== '')
@@ -32,7 +44,16 @@ test('the required two factor setup page renders a QR code and secret', function
 test('users can confirm required two factor authentication with a valid TOTP code', function () {
     $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
 
-    $this->actingAs($user)->get(route('two-factor.setup'))->assertOk();
+    Notification::fake();
+
+    $this->actingAs($user)
+        ->post(route('two-factor.setup.confirm-password'), [
+            'current_password' => 'password',
+        ])
+        ->assertRedirect(route('two-factor.setup'));
+
+    $this->get(route('two-factor.setup'))->assertOk();
+    Notification::assertNothingSent();
 
     $secret = Fortify::currentEncrypter()->decrypt($user->fresh()->two_factor_secret);
     $code = app(Google2FA::class)->getCurrentOtp($secret);
@@ -42,20 +63,121 @@ test('users can confirm required two factor authentication with a valid TOTP cod
     ])->assertRedirect(route('dashboard'));
 
     expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
+    Notification::assertSentTo(
+        $user,
+        TwoFactorAuthenticationChanged::class,
+        fn (TwoFactorAuthenticationChanged $notification) => $notification->enabled,
+    );
 
     $this->get(route('adminDashboard'))->assertOk();
+});
+
+test('recovery codes generated during setup can be used to sign in', function () {
+    $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
+
+    $this->actingAs($user)
+        ->post(route('two-factor.setup.confirm-password'), [
+            'current_password' => 'password',
+        ])
+        ->assertRedirect(route('two-factor.setup'));
+
+    $this->get(route('two-factor.setup'))->assertOk();
+
+    $recoveryCode = $user->fresh()->recoveryCodes()[0];
+    $secret = Fortify::currentEncrypter()->decrypt($user->fresh()->two_factor_secret);
+    $code = app(Google2FA::class)->getCurrentOtp($secret);
+
+    $this->post(route('two-factor.setup.store'), [
+        'code' => $code,
+    ])->assertRedirect(route('dashboard'));
+
+    $this->post(route('logout'));
+
+    $this->post(route('login'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect(route('two-factor.login'));
+
+    $this->post(route('two-factor.login'), [
+        'recovery_code' => $recoveryCode,
+    ])->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->fresh()->recoveryCodes())->not->toContain($recoveryCode);
 });
 
 test('an invalid TOTP code does not enable required two factor authentication', function () {
     $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
 
-    $this->actingAs($user)->get(route('two-factor.setup'))->assertOk();
+    $this->actingAs($user)
+        ->post(route('two-factor.setup.confirm-password'), [
+            'current_password' => 'password',
+        ])
+        ->assertRedirect(route('two-factor.setup'));
+
+    $this->get(route('two-factor.setup'))->assertOk();
 
     $this->post(route('two-factor.setup.store'), [
         'code' => '000000',
     ])->assertSessionHasErrors('code');
 
     expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
+});
+
+test('two factor setup requires the correct current password before revealing its QR code', function () {
+    $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
+
+    $this->actingAs($user)
+        ->post(route('two-factor.setup.confirm-password'), [
+            'current_password' => 'incorrect',
+        ])
+        ->assertSessionHasErrors('current_password');
+
+    $this->get(route('two-factor.setup'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/two-factor-password'),
+        );
+});
+
+test('two factor confirmation is rate limited', function () {
+    $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
+
+    $this->actingAs($user)
+        ->post(route('two-factor.setup.confirm-password'), [
+            'current_password' => 'password',
+        ])
+        ->assertRedirect(route('two-factor.setup'));
+
+    $this->get(route('two-factor.setup'))->assertOk();
+
+    foreach (range(1, 5) as $attempt) {
+        $this->post(route('two-factor.setup.store'), [
+            'code' => 'invalid',
+        ])->assertSessionHasErrors('code');
+    }
+
+    $this->post(route('two-factor.setup.store'), [
+        'code' => 'invalid',
+    ])->assertTooManyRequests();
+});
+
+test('users are emailed when two factor authentication is disabled', function () {
+    $user = User::factory()->withTwoFactor()->create([
+        'two_factor_confirmed_at' => null,
+    ]);
+
+    Notification::fake();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->delete(route('two-factor.disable'));
+
+    expect($user->fresh()->two_factor_secret)->toBeNull();
+    Notification::assertSentTo(
+        $user,
+        TwoFactorAuthenticationChanged::class,
+        fn (TwoFactorAuthenticationChanged $notification) => ! $notification->enabled,
+    );
 });
 
 test('confirmed two factor authentication cannot be disabled', function () {

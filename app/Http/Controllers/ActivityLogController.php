@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ImmutableActivity;
+use App\Services\ActivityLogCryptography;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -17,7 +18,7 @@ class ActivityLogController extends Controller
         ]);
 
         $query = ImmutableActivity::query()
-            ->inLog('role_changes')
+            ->whereIn('log_name', ['audit', 'role_changes'])
             ->with(['causer', 'subject']);
 
         if (! empty($filters['from_date'])) {
@@ -30,24 +31,19 @@ class ActivityLogController extends Controller
 
         if (! empty($filters['search'])) {
             $search = '%'.$filters['search'].'%';
+            $searchHashes = app(ActivityLogCryptography::class)->searchHashes($filters['search']);
 
-            $query->where(function ($query) use ($search) {
-                $query->where('ip_address', 'like', $search)
-                    ->orWhere('reason', 'like', $search)
-                    ->orWhere('description', 'like', $search)
-                    ->orWhere('properties->full_name', 'like', $search)
-                    ->orWhere('properties->email', 'like', $search)
-                    ->orWhere('properties->role', 'like', $search)
-                    ->orWhere('properties->from', 'like', $search)
-                    ->orWhere('properties->to', 'like', $search)
-                    ->orWhereHas('causer', function ($query) use ($search) {
-                        $query->where('full_name', 'like', $search)
-                            ->orWhere('email', 'like', $search);
-                    })
-                    ->orWhereHas('subject', function ($query) use ($search) {
-                        $query->where('full_name', 'like', $search)
-                            ->orWhere('email', 'like', $search);
+            $query->where(function ($query) use ($search, $searchHashes) {
+                $query->where('event', 'like', $search)
+                    ->orWhere('log_name', 'like', $search);
+
+                if ($searchHashes !== []) {
+                    $query->orWhere(function ($query) use ($searchHashes) {
+                        foreach ($searchHashes as $hash) {
+                            $query->where('search_index', 'like', '%'.$hash.'%');
+                        }
                     });
+                }
             });
         }
 

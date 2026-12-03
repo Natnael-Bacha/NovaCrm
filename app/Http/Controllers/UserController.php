@@ -9,7 +9,9 @@ use App\Http\Requests\DeleteUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Requests\UpdateUserRoleRequest;
+use App\Models\Lead;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -134,7 +136,22 @@ class UserController extends Controller
             }
 
             DB::transaction(function () use ($user, $request) {
+                $reassignedLeadCount = $user->leads()->count();
                 $user->leads()->update(['agent_id' => $request->new_agent]);
+                app(AuditLogger::class)->record(
+                    'data.bulk_updated',
+                    [
+                        'model' => Lead::class,
+                        'affected_count' => $reassignedLeadCount,
+                        'changes' => [
+                            'agent_id' => [
+                                'old' => $user->id,
+                                'new' => (int) $request->new_agent,
+                            ],
+                        ],
+                    ],
+                    $user,
+                );
                 app(RecordTeamActivity::class)($user, 'removal', 'Team member removed');
                 $user->delete();
             });
@@ -188,10 +205,36 @@ class UserController extends Controller
         $validated = $request->validated();
 
         DB::transaction(function () use ($validated) {
+            $affectedAgentCount = User::where('supervisor_id', $validated['old_supervisor'])->count();
             User::where('supervisor_id', $validated['old_supervisor'])
                 ->update([
                     'supervisor_id' => $validated['new_supervisor'],
                 ]);
+            app(AuditLogger::class)->record('data.bulk_updated', [
+                'model' => User::class,
+                'affected_count' => $affectedAgentCount,
+                'changes' => [
+                    'supervisor_id' => [
+                        'old' => (int) $validated['old_supervisor'],
+                        'new' => (int) $validated['new_supervisor'],
+                    ],
+                ],
+            ]);
+            app(AuditLogger::class)->record('configuration.changed', [
+                'scope' => 'access_control',
+                'affected_count' => $affectedAgentCount,
+                'changes' => [
+                    'supervisor_id' => [
+                        'old' => (int) $validated['old_supervisor'],
+                        'new' => (int) $validated['new_supervisor'],
+                    ],
+                ],
+            ]);
+            app(AuditLogger::class)->record('security.alert', [
+                'alert_type' => 'bulk_access_control_changed',
+                'changed_fields' => ['supervisor_id'],
+                'affected_count' => $affectedAgentCount,
+            ]);
 
             $supervisor = User::findOrFail($validated['old_supervisor']);
             $previousRole = $supervisor->role;

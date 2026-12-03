@@ -17,6 +17,7 @@ use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectControllerGet;
 use App\Http\Controllers\RoleChangeRequestController;
+use App\Http\Controllers\SecurityAlertController;
 use App\Http\Controllers\TwoFactorSetupController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UnitControllerGet;
@@ -39,12 +40,21 @@ Route::get('/dashboard', [AuthController::class, 'dashboard'])
 
 Route::middleware('auth')->controller(TwoFactorSetupController::class)->group(function () {
     Route::get('/two-factor/setup', 'show')->name('two-factor.setup');
-    Route::post('/two-factor/setup', 'store')->name('two-factor.setup.store');
+    Route::post('/two-factor/setup/confirm-password', 'confirmPassword')
+        ->middleware('throttle:two-factor-enrollment-password')
+        ->name('two-factor.setup.confirm-password');
+    Route::post('/two-factor/setup', 'store')
+        ->middleware('throttle:two-factor-enrollment-confirmation')
+        ->name('two-factor.setup.store');
 });
 
 Route::middleware(['auth', 'role:admin'])->controller(DashboardController::class)->group(function () {
     Route::get('/admin/dashboard', 'index')->name('adminDashboard');
     Route::get('/admin/activity-log', [ActivityLogController::class, 'index'])->name('admin.activity-log');
+    Route::patch('/admin/security-alerts/{securityAlert}/acknowledge', [SecurityAlertController::class, 'acknowledge'])
+        ->name('admin.security-alerts.acknowledge');
+    Route::patch('/admin/security-alerts/{securityAlert}/resolve', [SecurityAlertController::class, 'resolve'])
+        ->name('admin.security-alerts.resolve');
 });
 
 Route::middleware(['auth', 'role:admin'])->controller(RoleChangeRequestController::class)->group(function () {

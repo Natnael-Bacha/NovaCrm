@@ -300,6 +300,163 @@
         </div>
     </div>
 
+    {{-- Security Monitoring --}}
+    <section class="mb-10" aria-labelledby="security-monitoring-heading">
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h2 id="security-monitoring-heading" class="text-lg font-bold text-slate-800">Security Monitoring</h2>
+                <p class="mt-1 text-sm text-slate-500">Security-relevant activity and trends over the last 14 days.</p>
+            </div>
+            <a href="{{ route('admin.activity-log') }}" class="text-sm font-semibold text-blue-700 hover:text-blue-900">
+                Review full audit log
+            </a>
+        </div>
+
+        <div id="security-alerts" class="mb-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-5 py-4">
+                <h3 class="font-bold text-slate-800">Active security alerts</h3>
+                <p class="mt-1 text-sm text-slate-500">Repeated sign-in failures trigger an alert at 5 attempts within 10 minutes from the same account or IP.</p>
+                @if (session('status'))
+                    <p role="status" class="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{{ session('status') }}</p>
+                @endif
+                @if ($errors->has('security_alert'))
+                    <p role="alert" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{{ $errors->first('security_alert') }}</p>
+                @endif
+            </div>
+            <div class="divide-y divide-slate-100">
+                @forelse ($securityAlerts as $alert)
+                    <div class="px-5 py-4">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="rounded-full px-2.5 py-1 text-xs font-bold uppercase {{ $alert->severity === 'critical' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800' }}">
+                                        {{ $alert->severity }}
+                                    </span>
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                                        {{ ucfirst($alert->status) }}
+                                    </span>
+                                    <h4 class="font-semibold text-slate-900">{{ $alert->title }}</h4>
+                                </div>
+                                <p class="mt-2 text-sm text-slate-600">{{ $alert->summary }}</p>
+                                <p class="mt-1 text-xs text-slate-500">
+                                    {{ number_format($alert->occurrence_count) }} occurrence(s)
+                                    · First seen {{ $alert->first_seen_at?->format('Y-m-d H:i') }}
+                                    · Last seen {{ $alert->last_seen_at?->format('Y-m-d H:i') }}
+                                    @if ($alert->status === 'acknowledged' && $alert->acknowledgedBy)
+                                        · Acknowledged by {{ $alert->acknowledgedBy->email }}
+                                    @endif
+                                </p>
+                                @if (is_array($alert->metadata) && ($alert->metadata['username'] ?? $alert->metadata['actor_username'] ?? $alert->metadata['source_ip'] ?? null))
+                                    <p class="mt-1 break-all text-xs text-slate-500">
+                                        @if ($alert->metadata['username'] ?? null)
+                                            Account: {{ $alert->metadata['username'] }}
+                                        @elseif ($alert->metadata['actor_username'] ?? null)
+                                            Actor: {{ $alert->metadata['actor_username'] }}
+                                        @endif
+                                        @if ($alert->metadata['source_ip'] ?? null)
+                                            · Source IP: {{ $alert->metadata['source_ip'] }}
+                                        @endif
+                                    </p>
+                                @endif
+                                @if ($alert->escalation_count > 0)
+                                    <p class="mt-1 text-xs font-semibold text-red-700">
+                                        Reminder emails sent {{ number_format($alert->escalation_count) }} time(s) while awaiting acknowledgment.
+                                    </p>
+                                @endif
+                            </div>
+                            <div class="flex shrink-0 gap-2">
+                                @if ($alert->status === 'open')
+                                    <form method="POST" action="{{ route('admin.security-alerts.acknowledge', $alert) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                                            Acknowledge
+                                        </button>
+                                    </form>
+                                @elseif ($alert->status === 'acknowledged')
+                                    <form method="POST" action="{{ route('admin.security-alerts.resolve', $alert) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white hover:bg-green-800">
+                                            Resolve
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="px-5 py-6 text-sm text-slate-500">No active security alerts. New alerts will appear here and be emailed to administrators.</p>
+                @endforelse
+            </div>
+            <div class="border-t border-slate-100 bg-slate-50 px-5 py-4">
+                <h4 class="text-sm font-bold text-slate-800">Escalation procedure</h4>
+                <ol class="mt-2 list-decimal space-y-1 pl-5 text-xs leading-5 text-slate-600">
+                    <li>Acknowledge the alert to stop 15-minute reminder emails.</li>
+                    <li>Review the related events in the read-only audit log and verify the account, IP, or service.</li>
+                    <li>Contain the incident (for sign-in attacks, secure the account and revoke exposed sessions; for service failures, restore the component).</li>
+                    <li>Resolve only after the mitigation is verified. If containment is not possible, escalate immediately to your security or operations lead.</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-sm font-medium text-slate-500">Successful sign-ins · 24h</p>
+                <p class="mt-2 text-3xl font-bold text-green-700">{{ number_format($securityStats['successful_sign_ins_24h']) }}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-sm font-medium text-slate-500">Failed sign-ins · 24h</p>
+                <p class="mt-2 text-3xl font-bold text-red-700">{{ number_format($securityStats['failed_sign_ins_24h']) }}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-sm font-medium text-slate-500">Security alerts · 7d</p>
+                <p class="mt-2 text-3xl font-bold text-amber-700">{{ number_format($securityStats['security_alerts_7d']) }}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-sm font-medium text-slate-500">Access denials · 7d</p>
+                <p class="mt-2 text-3xl font-bold text-violet-700">{{ number_format($securityStats['access_denials_7d']) }}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <p class="text-sm font-medium text-slate-500">Service failures · 7d</p>
+                <p class="mt-2 text-3xl font-bold text-slate-700">{{ number_format($securityStats['service_failures_7d']) }}</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-5">
+            <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm xl:col-span-3">
+                <h3 class="font-bold text-slate-800">Daily security events</h3>
+                <div id="securityTrendChart" class="mt-3 min-h-[300px]" role="img" aria-label="Daily trends for sign-ins, alerts, access denials, and service failures"></div>
+            </div>
+
+            <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm xl:col-span-2">
+                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                    <h3 class="font-bold text-slate-800">Recent security activity</h3>
+                    <span class="text-xs text-slate-500">Latest 8</span>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    @forelse ($recentSecurityActivity as $activity)
+                        <div class="px-5 py-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <span class="text-sm font-semibold text-slate-800">
+                                    {{ \Illuminate\Support\Str::headline(str_replace('.', ' ', $activity->event ?? 'security activity')) }}
+                                </span>
+                                <time class="shrink-0 text-xs text-slate-500">{{ $activity->created_at?->format('M j, H:i') }}</time>
+                            </div>
+                            <p class="mt-1 text-xs text-slate-500">
+                                {{ $activity->actor_username ?? $activity->causer?->email ?? 'System or unauthenticated' }}
+                                <span aria-hidden="true">·</span>
+                                {{ $activity->ip_address ?? 'IP unavailable' }}
+                            </p>
+                        </div>
+                    @empty
+                        <p class="px-5 py-8 text-center text-sm text-slate-500">No security-relevant activity recorded in the last 14 days.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </section>
+
 </div>
 
 @endsection
@@ -308,5 +465,5 @@
     <script>
         window.dashboardCharts = @json($charts);
     </script>
-    @vite('resources/js/dashboard.js')
+    @vite('resources/js/dashboard.ts')
 @endpush

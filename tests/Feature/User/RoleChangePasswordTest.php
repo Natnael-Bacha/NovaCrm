@@ -36,12 +36,27 @@ test('admin must confirm their password before changing a user role', function (
     expect($user->refresh()->role)->toBe('supervisor');
 
     $activity = ImmutableActivity::query()->inLog('role_changes')->sole();
+    $configurationChange = ImmutableActivity::query()
+        ->where('event', 'configuration.changed')
+        ->where('subject_type', User::class)
+        ->where('subject_id', $user->id)
+        ->sole();
+    $securityAlert = ImmutableActivity::query()
+        ->where('event', 'security.alert')
+        ->where('subject_type', User::class)
+        ->where('subject_id', $user->id)
+        ->sole();
+    $configurationChanges = $configurationChange->getExtraProperty('changes');
 
     expect($activity->causer->is($admin))->toBeTrue()
         ->and($activity->subject->is($user))->toBeTrue()
         ->and($activity->reason)->toBe('role update')
         ->and($activity->getExtraProperty('from'))->toBe('agent')
-        ->and($activity->getExtraProperty('to'))->toBe('supervisor');
+        ->and($activity->getExtraProperty('to'))->toBe('supervisor')
+        ->and($configurationChange->getExtraProperty('scope'))->toBe('access_control')
+        ->and($configurationChanges['role']['old'])->toBe('agent')
+        ->and($configurationChanges['role']['new'])->toBe('supervisor')
+        ->and($securityAlert->getExtraProperty('alert_type'))->toBe('access_control_changed');
 });
 
 test('changing a user to agent requires supervisor assignment before password confirmation', function () {
@@ -196,7 +211,7 @@ test('role activity history is admin-only and has no write routes', function () 
     $this->actingAs($admin)
         ->get(route('admin.activity-log'))
         ->assertOk()
-        ->assertSee('read-only history of team role changes');
+        ->assertSee('Read-only record of authentication, access, administration, and data changes.');
 
     $this->put(route('admin.activity-log'))->assertMethodNotAllowed();
     $this->delete(route('admin.activity-log'))->assertMethodNotAllowed();
