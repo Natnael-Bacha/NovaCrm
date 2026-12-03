@@ -1,5 +1,8 @@
 <?php
 
+use App\Console\Commands\EscalateSecurityAlerts;
+use App\Console\Commands\PruneActivityLogs;
+use App\Console\Commands\VerifyActivityLogIntegrity;
 use App\Http\Middleware\AuditActivityMiddleware;
 use App\Http\Middleware\AuthenticateJwtTokens;
 use App\Http\Middleware\EnsureEmailIsVerified;
@@ -9,16 +12,18 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\ThrottlePasswordResetRequests;
-use App\Console\Commands\VerifyActivityLogIntegrity;
-use App\Console\Commands\PruneActivityLogs;
-use App\Console\Commands\EscalateSecurityAlerts;
+use App\Logging\ExceptionLogger;
 use App\Services\AuditLogger;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -51,7 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->report(function (Throwable $exception): void {
+        $exceptions->report(function (Throwable $exception) {
             if ($exception instanceof AuthorizationException) {
                 return;
             }
@@ -64,11 +69,19 @@ return Application::configure(basePath: dirname(__DIR__))
                 return;
             }
 
-            app(AuditLogger::class)->record('service.failure', [
-                'exception_type' => class_basename($exception),
-                'route' => request()->route()?->getName(),
-                'status_code' => $status,
-            ]);
+            app(ExceptionLogger::class)->report($exception, $status);
+
+            try {
+                app(AuditLogger::class)->record('service.failure', [
+                    'exception_type' => class_basename($exception),
+                    'route' => request()->route()?->getName(),
+                    'status_code' => $status,
+                ]);
+            } catch (Throwable $auditException) {
+                Log::warning('Service failure could not be recorded in the audit log.', [
+                    'exception' => $auditException::class,
+                ]);
+            }
         });
 
         $exceptions->shouldRenderJsonWhen(
@@ -102,5 +115,31 @@ return Application::configure(basePath: dirname(__DIR__))
             ]);
 
             return null;
+        });
+
+        $exceptions->render(function (Throwable $exception, Request $request) {
+            if ($exception instanceof ValidationException
+                || $exception instanceof AuthenticationException
+                || $exception instanceof HttpResponseException) {
+                return null;
+            }
+
+            $status = $exception instanceof HttpExceptionInterface
+                ? $exception->getStatusCode()
+                : 500;
+
+            if ($status < 500) {
+                return null;
+            }
+
+            $headers = $exception instanceof HttpExceptionInterface
+                ? $exception->getHeaders()
+                : [];
+
+            if (($request->expectsJson() || $request->is('api/*')) && ! $request->header('X-Inertia')) {
+                return response()->json(['message' => 'Server Error'], $status, $headers);
+            }
+
+            return response()->view('errors.500', [], $status, $headers);
         });
     })->create();

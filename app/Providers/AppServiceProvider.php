@@ -46,6 +46,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        if (! $this->app->environment('local')) {
+            config(['app.debug' => false]);
+        }
+
         $this->app->bind(
             FortifyDisableTwoFactorAuthentication::class,
             DisableTwoFactorAuthenticationAction::class,
