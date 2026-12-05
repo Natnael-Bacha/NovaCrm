@@ -385,7 +385,12 @@
                 <tbody>
                     <template x-for="lead in filteredLeads" :key="lead.id">
                         <tr class="border-b hover:bg-gray-50/60 transition-colors" :class="{ 'row-pending': hasPendingDeal(lead.id) }">
-                            <td class="px-6 py-4 font-medium text-slate-700 table-cell-align" x-text="lead.full_name"></td>
+                            <td class="px-6 py-4 font-medium text-slate-700 table-cell-align">
+                                <span x-text="lead.full_name"></span>
+                                <template x-if="lead.is_inactive">
+                                    <span class="mt-1 block text-xs font-medium text-red-600">Inactive 1+ year</span>
+                                </template>
+                            </td>
                             <td class="px-6 py-4 text-gray-600 table-cell-align" x-text="lead.phone"></td>
                             <td class="px-6 py-4 text-gray-600 table-cell-align" x-text="lead.preferred_location"></td>
                             <td class="px-6 py-4 table-cell-align">
@@ -458,6 +463,18 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                         </svg>
                                     </button>
+
+                                    <template x-if="lead.is_inactive">
+                                        <button
+                                            type="button"
+                                            @click="openDeleteModal(lead, true)"
+                                            class="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+                                            :class="{ 'opacity-50': hasPendingDeal(lead.id) }"
+                                            :title="hasPendingDeal(lead.id) ? 'Cannot remove - pending deal' : 'Remove lead inactive for at least 1 year'"
+                                        >
+                                            Remove inactive
+                                        </button>
+                                    </template>
                                 </div>
                             </td>
                         </tr>
@@ -484,8 +501,8 @@
             
             <div class="flex justify-between items-center mb-4 pb-4 border-b border-red-100">
                 <div>
-                    <h2 class="text-xl font-bold text-red-600">Delete Lead</h2>
-                    <p class="text-sm text-gray-500">Confirm lead deletion</p>
+                    <h2 class="text-xl font-bold text-red-600" x-text="deleteRequiresPassword ? 'Remove Inactive Lead' : 'Delete Lead'"></h2>
+                    <p class="text-sm text-gray-500" x-text="deleteRequiresPassword ? 'Confirm removal of this inactive lead' : 'Confirm lead deletion'"></p>
                 </div>
                 <button type="button" @click="showDeleteModal=false"
                 class="text-gray-400 text-xl hover:text-gray-600 transition-colors">✕</button>
@@ -506,30 +523,48 @@
                 </div>
             </div>
 
-            <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
-                <button 
-                    type="button" 
-                    @click="showDeleteModal=false"
-                    class="px-6 py-2.5 rounded-xl font-medium transition border-2"
-                    style="border-color: #0F286F; color: #0F286F; background: white;"
-                    @mouseenter="this.style.backgroundColor='#f0f4ff'"
-                    @mouseleave="this.style.backgroundColor='white'"
-                >
-                    Cancel
-                </button>
-                
-                <form method="POST" :action="`{{ url('/deleteLead') }}/${deleteLeadId}`" class="inline">
+            <div class="pt-4 border-t border-gray-100">
+                <form method="POST" :action="deleteLeadUrl">
                     @csrf
                     @method('DELETE')
-                    <button 
-                        type="submit"
-                        class="px-6 py-2.5 rounded-xl font-medium transition text-white"
-                        style="background-color: #dc2626;"
-                        @mouseenter="this.style.opacity='0.9'"
-                        @mouseleave="this.style.opacity='1'"
-                    >
-                        Delete Lead
-                    </button>
+
+                    <div x-show="deleteRequiresPassword" class="mb-4">
+                        <label for="deleteLeadPassword" class="block text-sm font-medium text-gray-700 mb-1">
+                            Confirm your password
+                        </label>
+                        <input
+                            id="deleteLeadPassword"
+                            type="password"
+                            name="current_password"
+                            x-model="deletePassword"
+                            :required="deleteRequiresPassword"
+                            autocomplete="current-password"
+                            class="w-full rounded-xl border border-gray-200 px-3 py-2 focus:border-red-400 focus:outline-none"
+                        >
+                    </div>
+
+                    <div class="flex justify-end gap-3">
+                        <button 
+                            type="button" 
+                            @click="showDeleteModal=false"
+                            class="px-6 py-2.5 rounded-xl font-medium transition border-2"
+                            style="border-color: #0F286F; color: #0F286F; background: white;"
+                            @mouseenter="this.style.backgroundColor='#f0f4ff'"
+                            @mouseleave="this.style.backgroundColor='white'"
+                        >
+                            Cancel
+                        </button>
+                        
+                        <button 
+                            type="submit"
+                            class="px-6 py-2.5 rounded-xl font-medium transition text-white"
+                            style="background-color: #dc2626;"
+                            @mouseenter="this.style.opacity='0.9'"
+                            @mouseleave="this.style.opacity='1'"
+                        >
+                            <span x-text="deleteRequiresPassword ? 'Remove Lead' : 'Delete Lead'"></span>
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
@@ -1028,6 +1063,9 @@
             showDeleteModal: false,
             deleteLeadId: null,
             deleteLeadName: '',
+            deleteLeadUrl: '',
+            deleteRequiresPassword: false,
+            deletePassword: '',
             dealOpen: false,
             dealLeadId: null,
             dealLeadName: '',
@@ -1141,7 +1179,7 @@
                 this.editOpen = true;
             },
 
-            openDeleteModal(lead) {
+            openDeleteModal(lead, inactive = false) {
                 if (this.hasPendingDeal(lead.id)) {
                     this.showErrorToast('Cannot delete a lead with a pending deal.');
                     return;
@@ -1149,6 +1187,9 @@
                 this.showDeleteModal = true;
                 this.deleteLeadId = lead.id;
                 this.deleteLeadName = lead.full_name;
+                this.deleteLeadUrl = (inactive ? '{{ url('/deleteInactiveLead') }}' : '{{ url('/deleteLead') }}') + '/' + lead.id;
+                this.deleteRequiresPassword = inactive;
+                this.deletePassword = '';
             },
 
             openDealModal(lead) {

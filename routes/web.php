@@ -131,6 +131,7 @@ Route::middleware(['auth', 'role:admin,supervisor'])->controller(LeadController:
     Route::put('/updateLead/{lead}', 'updateLead')->name('updateLead');
     Route::put('/updateLeadStatus/{lead}', 'updateLeadStatus')->name('updateLeadStatus');
     Route::delete('/deleteLead/{lead}', 'deleteLead')->name('deleteLead');
+    Route::delete('/deleteInactiveLead/{lead}', 'deleteInactiveLead')->name('deleteInactiveLead');
 });
 
 // Project Controllers

@@ -129,19 +129,29 @@ class CrmDataSeeder extends Seeder
         ];
 
         $leads = collect($leadData)->map(function ($data) use ($agents) {
-            return Lead::updateOrCreate(
-                ['phone' => $data['phone']],
-                [
-                    'full_name' => $data['full_name'],
-                    'email' => $data['email'],
-                    'budget_range' => $data['budget_range'],
-                    'preferred_location' => $data['preferred_location'],
-                    'lead_source' => $data['lead_source'],
-                    'lead_type' => $data['lead_type'],
-                    'current_stage' => $data['current_stage'],
-                    'agent_id' => $agents[$data['agent'] % $agents->count()]->id,
-                ]
-            );
+            $attributes = [
+                'full_name' => $data['full_name'],
+                'email' => $data['email'],
+                'budget_range' => $data['budget_range'],
+                'preferred_location' => $data['preferred_location'],
+                'lead_source' => $data['lead_source'],
+                'lead_type' => $data['lead_type'],
+                'current_stage' => $data['current_stage'],
+                'agent_id' => $agents[$data['agent'] % $agents->count()]->id,
+            ];
+
+            $lead = Lead::byPhone($data['phone'])->first();
+
+            if ($lead !== null) {
+                $lead->update($attributes);
+
+                return $lead;
+            }
+
+            return Lead::create([
+                'phone' => $data['phone'],
+                ...$attributes,
+            ]);
         });
 
         $dealableStageLeads = $leads->whereIn('current_stage', ['completed', 'initial payment'])->values();

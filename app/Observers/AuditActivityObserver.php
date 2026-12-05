@@ -21,17 +21,16 @@ final class AuditActivityObserver
 
     public function updated(Model $model): void
     {
-        $original = $model->getPrevious();
         $changes = [];
 
-        foreach ($model->getChanges() as $key => $newValue) {
+        foreach (array_keys($model->getChanges()) as $key) {
             if ($this->isSensitiveAttribute($key) || $key === 'updated_at') {
                 continue;
             }
 
             $changes[$key] = [
-                'old' => $original[$key] ?? null,
-                'new' => $newValue,
+                'old' => $model->getOriginal($key),
+                'new' => $model->getAttribute($key),
             ];
         }
 
@@ -85,9 +84,9 @@ final class AuditActivityObserver
     {
         $values = [];
 
-        foreach ($model->getAttributes() as $key => $value) {
+        foreach (array_keys($model->getAttributes()) as $key) {
             if (! $this->isSensitiveAttribute($key) && ! in_array($key, ['created_at', 'updated_at'], true)) {
-                $values[$key] = $value;
+                $values[$key] = $model->getAttribute($key);
             }
         }
 
@@ -96,6 +95,6 @@ final class AuditActivityObserver
 
     private function isSensitiveAttribute(string $key): bool
     {
-        return preg_match('/password|secret|token|recovery|credential|two_factor|remember|private_key/i', $key) === 1;
+        return preg_match('/password|secret|token|recovery|credential|two_factor|remember|private_key|_hash$/i', $key) === 1;
     }
 }
