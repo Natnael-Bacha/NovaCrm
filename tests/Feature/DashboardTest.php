@@ -96,3 +96,31 @@ test('asset URLs use HTTPS behind a trusted TLS proxy', function () {
             'asset' => 'https://localhost/build/assets/dashboard.js',
         ]);
 });
+
+test('dashboard exception details are shown only to admins when enabled', function () {
+    config(['app.dashboard_show_errors' => true]);
+
+    Route::get('/test/dashboard-error', function () {
+        throw new RuntimeException('Dashboard diagnostic test error');
+    })->name('adminDashboard');
+
+    $this->actingAs(User::factory()->create(['role' => 'admin']))
+        ->get('/test/dashboard-error')
+        ->assertStatus(500)
+        ->assertSee(RuntimeException::class)
+        ->assertSee('Dashboard diagnostic test error');
+});
+
+test('other pages keep the generic server error even when dashboard details are enabled', function () {
+    config(['app.dashboard_show_errors' => true]);
+
+    Route::get('/test/other-error', function () {
+        throw new RuntimeException('Private diagnostic test error');
+    })->name('test.error');
+
+    $this->actingAs(User::factory()->create(['role' => 'admin']))
+        ->get('/test/other-error')
+        ->assertStatus(500)
+        ->assertDontSee('Private diagnostic test error')
+        ->assertSee('An unexpected error occurred');
+});

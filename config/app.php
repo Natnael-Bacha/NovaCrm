@@ -41,6 +41,8 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
+    'dashboard_show_errors' => (bool) env('DASHBOARD_SHOW_ERRORS', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

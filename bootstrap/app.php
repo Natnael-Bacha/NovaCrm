@@ -14,9 +14,11 @@ use App\Http\Middleware\LimitRequestBodySize;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\ThrottlePasswordResetRequests;
 use App\Logging\ExceptionLogger;
+use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -144,6 +146,24 @@ return Application::configure(basePath: dirname(__DIR__))
             $headers = $exception instanceof HttpExceptionInterface
                 ? $exception->getHeaders()
                 : [];
+
+            $user = $request->user();
+
+            if ($request->routeIs('adminDashboard')
+                && $user instanceof User
+                && $user->role === 'admin'
+                && config('app.dashboard_show_errors')) {
+                $message = $exception instanceof QueryException
+                    ? $exception->getPrevious()?->getMessage() ?? 'A database query failed.'
+                    : $exception->getMessage();
+
+                return response()->view('errors.dashboard-debug', [
+                    'exceptionClass' => $exception::class,
+                    'message' => substr($message, 0, 2000),
+                    'file' => $exception->getFile(),
+                    'line' => $exception->getLine(),
+                ], $status, $headers);
+            }
 
             if (($request->expectsJson() || $request->is('api/*')) && ! $request->header('X-Inertia')) {
                 return response()->json(['message' => 'Server Error'], $status, $headers);
