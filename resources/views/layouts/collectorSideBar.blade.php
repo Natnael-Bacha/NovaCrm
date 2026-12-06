@@ -6,7 +6,7 @@
 
     <title>@yield('title', 'Collector · ' . config('app.name'))</title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite('resources/css/app.css')
     @fonts
     @stack('styles')
 </head>
