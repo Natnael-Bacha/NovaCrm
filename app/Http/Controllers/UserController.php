@@ -12,17 +12,22 @@ use App\Http\Requests\UpdateUserRoleRequest;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\AuditLogger;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function showCreateUser()
+    public function showCreateUser(): View
     {
+        $this->authorize('create', User::class);
+
         return view('user.createUser');
     }
 
-    public function createUser(StoreUserRequest $request)
+    public function createUser(StoreUserRequest $request): RedirectResponse
     {
         $this->authorize('create', User::class);
         $validated = $request->validated();
@@ -46,7 +51,7 @@ class UserController extends Controller
         return back()->with('success', 'User created successfully. A verification email has been sent.');
     }
 
-    public function updateRole(UpdateUserRoleRequest $request, User $user)
+    public function updateRole(UpdateUserRoleRequest $request, User $user): RedirectResponse
     {
         $this->authorize('update', $user);
 
@@ -80,7 +85,7 @@ class UserController extends Controller
         return redirect()->back()->with('success', 'Role updated successfully');
     }
 
-    public function updateUser(UpdateUserRequest $request, User $user)
+    public function updateUser(UpdateUserRequest $request, User $user): RedirectResponse
     {
         $this->authorize('update', $user);
 
@@ -107,7 +112,7 @@ class UserController extends Controller
         return back()->with('success', 'User updated successfully.');
     }
 
-    public function deleteUser(DeleteUserRequest $request, User $user)
+    public function deleteUser(DeleteUserRequest $request, User $user): RedirectResponse|JsonResponse
     {
 
         $this->authorize('delete', $user);
@@ -181,7 +186,7 @@ class UserController extends Controller
         return redirect()->back()->with('success', 'User deleted successfully');
     }
 
-    public function deleteInactiveUser(DeleteUserRequest $request, User $user)
+    public function deleteInactiveUser(DeleteUserRequest $request, User $user): RedirectResponse|JsonResponse
     {
         $this->authorize('delete', $user);
 
@@ -198,7 +203,7 @@ class UserController extends Controller
         return $this->deleteUser($request, $user);
     }
 
-    public function changeSupervisors(ChangeSupervisorRequest $request)
+    public function changeSupervisors(ChangeSupervisorRequest $request): RedirectResponse
     {
 
         $this->authorize('changeSupervisor', User::class);
@@ -236,7 +241,7 @@ class UserController extends Controller
                 'affected_count' => $affectedAgentCount,
             ]);
 
-            $supervisor = User::findOrFail($validated['old_supervisor']);
+            $supervisor = User::findOrFail((int) $validated['old_supervisor']);
             $previousRole = $supervisor->role;
 
             $supervisor->update([

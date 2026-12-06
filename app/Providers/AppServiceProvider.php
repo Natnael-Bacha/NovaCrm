@@ -20,9 +20,11 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\WorkerStarting;
 use Illuminate\Queue\Events\WorkerStopping;
@@ -30,6 +32,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication as FortifyDisableTwoFactorAuthentication;
@@ -62,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureResourceApiRateLimiting();
         $this->configureActivityAuditing();
         $this->configureSystemEventAuditing();
 
@@ -82,6 +86,25 @@ class AppServiceProvider extends ServiceProvider
                 actor: $event->user,
             );
         });
+    }
+
+    private function configureResourceApiRateLimiting(): void
+    {
+        foreach (['lead', 'unit', 'deal', 'project', 'action'] as $resource) {
+            RateLimiter::for($resource.'-reads', fn (Request $request) => Limit::perMinute(20)
+                ->by($this->resourceThrottleKey($request, $resource)));
+
+            RateLimiter::for($resource.'-writes', fn (Request $request) => Limit::perHour(3)
+                ->by($this->resourceThrottleKey($request, $resource)));
+        }
+    }
+
+    private function resourceThrottleKey(Request $request, string $resource): string
+    {
+        $userId = $request->user()?->getAuthIdentifier();
+        $identity = $userId === null ? 'ip:'.$request->ip() : 'user:'.$userId;
+
+        return $resource.':'.$identity;
     }
 
     private function configureActivityAuditing(): void

@@ -111,6 +111,24 @@ test('refresh rotates access and refresh tokens and rejects reuse', function () 
     expect(AuthToken::query()->where('family_id', $family)->whereNull('revoked_at')->count())->toBe(0);
 });
 
+test('refresh tokens cannot be used from a different session', function () {
+    [$user, $login] = jwtLoginUser($this);
+
+    $refreshToken = jwtCookieFromResponse($login, 'jwt_refresh');
+
+    expect($refreshToken)->not->toBeNull();
+
+    $this->flushSession();
+
+    $response = $this
+        ->withUnencryptedCookie('jwt_refresh', $refreshToken)
+        ->postJson(route('auth.refresh'));
+
+    $response->assertUnauthorized();
+
+    expect(AuthToken::query()->where('user_id', $user->id)->whereNull('revoked_at')->count())->toBe(2);
+});
+
 test('logout revokes the token family and forgets JWT cookies', function () {
     [$user, $login] = jwtLoginUser($this);
 

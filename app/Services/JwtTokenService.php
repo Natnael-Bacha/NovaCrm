@@ -62,6 +62,10 @@ final class JwtTokenService
     {
         $claims = $this->parseClaims($token, AuthToken::TYPE_REFRESH);
 
+        if (! hash_equals($claims->sid, hash('sha256', $sessionFingerprint))) {
+            throw new InvalidJwtTokenException('The token is not bound to this session.');
+        }
+
         if ($this->isPastAbsoluteTimeout($claims)) {
             $this->revokeFamily($claims->family);
 

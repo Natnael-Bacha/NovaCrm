@@ -10,6 +10,7 @@ use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\EnsureTwoFactorAuthenticationIsEnabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LimitRequestBodySize;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\ThrottlePasswordResetRequests;
 use App\Logging\ExceptionLogger;
@@ -52,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AuditActivityMiddleware::class,
         ]);
         $middleware->alias([
+            'request.body-limit' => LimitRequestBodySize::class,
             'role' => RoleMiddleware::class,
         ]);
     })

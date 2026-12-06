@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\NormalizeTwoFactorRecoveryCode;
 use Laravel\Fortify\Features;
 
 return [
@@ -107,7 +108,7 @@ return [
 
     'middleware' => [
         'web',
-        \App\Http\Middleware\NormalizeTwoFactorRecoveryCode::class,
+        NormalizeTwoFactorRecoveryCode::class,
     ],
 
     /*
@@ -151,7 +152,6 @@ return [
     */
 
     'features' => [
-        Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([
