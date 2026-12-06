@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 test('guests are redirected to the login page', function () {
     $response = $this->get('/admin/dashboard');
@@ -72,4 +74,25 @@ test('admin dashboard shows security metrics and recent audit trends', function 
         })
         ->assertViewHas('recentSecurityActivity', fn ($activities) => $activities
             ->contains(fn ($activity) => $activity->event === 'authentication.failed'));
+});
+
+test('asset URLs use HTTPS behind a trusted TLS proxy', function () {
+    Route::get('/test/proxy-asset-url', function (Request $request) {
+        return response()->json([
+            'secure' => $request->isSecure(),
+            'asset' => asset('build/assets/dashboard.js'),
+        ]);
+    });
+
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+        ->withHeaders([
+            'X-Forwarded-Port' => '443',
+            'X-Forwarded-Proto' => 'https',
+        ])
+        ->get('/test/proxy-asset-url')
+        ->assertOk()
+        ->assertExactJson([
+            'secure' => true,
+            'asset' => 'https://localhost/build/assets/dashboard.js',
+        ]);
 });
