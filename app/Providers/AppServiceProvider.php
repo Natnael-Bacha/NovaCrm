@@ -41,6 +41,12 @@ use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Features;
+use Spatie\Backup\Events\BackupHasFailed;
+use Spatie\Backup\Events\BackupWasSuccessful;
+use Spatie\Backup\Events\CleanupHasFailed;
+use Spatie\Backup\Events\CleanupWasSuccessful;
+use Spatie\Backup\Events\HealthyBackupWasFound;
+use Spatie\Backup\Events\UnhealthyBackupWasFound;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -245,6 +251,7 @@ class AppServiceProvider extends ServiceProvider
 
     private function configureSystemEventAuditing(): void
     {
+        $this->configureBackupAuditing();
         Event::listen(JobFailed::class, function (JobFailed $event): void {
             app(AuditLogger::class)->record('service.failure', [
                 'component' => 'queue.job',
@@ -321,6 +328,129 @@ class AppServiceProvider extends ServiceProvider
             'schedule:work',
             'serve',
         ], true);
+    }
+
+    private function configureBackupAuditing(): void
+    {
+        Event::listen(CommandStarting::class, function (CommandStarting $event): void {
+            if (! $this->isBackupCommand($event->command) || $event->command === 'backup:restore') {
+                return;
+            }
+
+            app(AuditLogger::class)->record($this->backupAction($event->command, 'started'), [
+                'component' => 'backup',
+                'command' => $event->command,
+                'input' => $this->backupCommandInput(),
+            ]);
+        });
+
+        Event::listen(CommandFinished::class, function (CommandFinished $event): void {
+            if (! $this->isBackupCommand($event->command) || $event->command === 'backup:restore') {
+                return;
+            }
+
+            $status = $event->exitCode === 0 ? 'completed' : 'failed';
+
+            app(AuditLogger::class)->record($this->backupAction($event->command, $status), [
+                'component' => 'backup',
+                'command' => $event->command,
+                'exit_code' => $event->exitCode,
+                'input' => $this->backupCommandInput(),
+            ]);
+        });
+
+        Event::listen(BackupWasSuccessful::class, function (BackupWasSuccessful $event): void {
+            app(AuditLogger::class)->record('backup.completed', [
+                'component' => 'backup',
+                'disk' => $event->diskName,
+                'backup_name' => $event->backupName,
+            ]);
+        });
+
+        Event::listen(BackupHasFailed::class, function (BackupHasFailed $event): void {
+            app(AuditLogger::class)->record('backup.failed', [
+                'component' => 'backup',
+                'disk' => $event->diskName,
+                'backup_name' => $event->backupName,
+                'exception_type' => class_basename($event->exception),
+                'message' => $this->safeExceptionMessage($event->exception),
+            ]);
+        });
+
+        Event::listen(CleanupWasSuccessful::class, function (CleanupWasSuccessful $event): void {
+            app(AuditLogger::class)->record('backup.cleanup.completed', [
+                'component' => 'backup',
+                'disk' => $event->diskName,
+                'backup_name' => $event->backupName,
+            ]);
+        });
+
+        Event::listen(CleanupHasFailed::class, function (CleanupHasFailed $event): void {
+            app(AuditLogger::class)->record('backup.cleanup.failed', [
+                'component' => 'backup',
+                'disk' => $event->diskName,
+                'backup_name' => $event->backupName,
+                'exception_type' => class_basename($event->exception),
+                'message' => $this->safeExceptionMessage($event->exception),
+            ]);
+        });
+
+        Event::listen(HealthyBackupWasFound::class, function (HealthyBackupWasFound $event): void {
+            app(AuditLogger::class)->record('backup.monitor.healthy', [
+                'component' => 'backup',
+                'disk' => $event->diskName,
+                'backup_name' => $event->backupName,
+            ]);
+        });
+
+        Event::listen(UnhealthyBackupWasFound::class, function (UnhealthyBackupWasFound $event): void {
+            app(AuditLogger::class)->record('backup.monitor.unhealthy', [
+                'component' => 'backup',
+                'disk' => $event->diskName,
+                'backup_name' => $event->backupName,
+                'failures' => $event->failureMessages->all(),
+            ]);
+        });
+    }
+
+    private function isBackupCommand(?string $command): bool
+    {
+        return is_string($command) && str_starts_with($command, 'backup:');
+    }
+
+    private function backupAction(string $command, string $status): string
+    {
+        $name = match ($command) {
+            'backup:run' => 'run',
+            'backup:clean' => 'cleanup',
+            'backup:monitor' => 'monitor',
+            'backup:list' => 'list',
+            default => str_replace(':', '.', $command),
+        };
+
+        return "backup.{$name}.{$status}";
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function backupCommandInput(): array
+    {
+        if (! app()->runningInConsole()) {
+            return [];
+        }
+
+        $argv = $_SERVER['argv'] ?? [];
+
+        return [
+            'arguments' => array_values(array_filter($argv, static fn ($value): bool => is_string($value) && $value !== '' && ! str_starts_with($value, '--'))),
+            'options' => array_values(array_filter($argv, static fn ($value): bool => is_string($value) && str_starts_with($value, '--'))),
+        ];
+    }
+
+    private function safeExceptionMessage(\Throwable $exception): string
+    {
+        return mb_substr($exception->getMessage(), 0, 500);
     }
 
     /**
