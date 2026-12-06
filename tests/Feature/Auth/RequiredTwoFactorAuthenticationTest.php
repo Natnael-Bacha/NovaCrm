@@ -53,6 +53,19 @@ test('the required two factor setup page renders a QR code and secret', function
     expect($user->fresh()->two_factor_secret)->not->toBeNull();
 });
 
+test('password confirmation forces Inertia to reload the two factor setup page', function () {
+    $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
+
+    $this->actingAs($user)
+        ->withHeader('X-Inertia', 'true')
+        ->post(route('two-factor.setup.confirm-password'), [
+            'current_password' => 'password',
+        ])
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', route('two-factor.setup'))
+        ->assertSessionHas('two_factor.setup_password_confirmed_until');
+});
+
 test('users can confirm required two factor authentication with a valid TOTP code', function () {
     $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
 

@@ -44,7 +44,7 @@ final class TwoFactorSetupController extends Controller
         ]);
     }
 
-    public function confirmPassword(Request $request): RedirectResponse
+    public function confirmPassword(Request $request): SymfonyResponse
     {
         $request->validate([
             'current_password' => ['required', 'current_password'],
@@ -55,7 +55,7 @@ final class TwoFactorSetupController extends Controller
             now()->addMinutes(self::PASSWORD_CONFIRMATION_TTL_MINUTES)->timestamp,
         );
 
-        return redirect()->route('two-factor.setup');
+        return Inertia::location(route('two-factor.setup'));
     }
 
     public function store(Request $request, ConfirmTwoFactorAuthentication $confirm): SymfonyResponse
