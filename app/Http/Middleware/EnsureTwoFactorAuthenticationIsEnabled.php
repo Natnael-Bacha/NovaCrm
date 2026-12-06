@@ -31,6 +31,7 @@ final class EnsureTwoFactorAuthenticationIsEnabled
             'two-factor.*',
             'logout',
             'verification.*',
+            'password.change',
             'password.change.*',
             'password.confirm*',
             'security.edit',

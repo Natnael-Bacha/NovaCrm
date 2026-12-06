@@ -15,6 +15,18 @@ test('users without two factor authentication are redirected to setup', function
         ->assertRedirect(route('two-factor.setup'));
 });
 
+test('users who must change their password can reach password change before two factor setup', function () {
+    $user = User::factory()->withoutTwoFactor()->create([
+        'role' => 'admin',
+        'must_change_password' => true,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('password.change'))
+        ->assertOk()
+        ->assertSee('Change Your Password');
+});
+
 test('the required two factor setup page renders a QR code and secret', function () {
     $user = User::factory()->withoutTwoFactor()->create(['role' => 'admin']);
 
