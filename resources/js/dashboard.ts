@@ -18,11 +18,14 @@ type SecurityTrendData = {
 
 type DashboardChartData = ChartData | SecurityTrendData;
 
-const numberFormatter = (value: number) => new Intl.NumberFormat('en-US').format(value);
+const numberFormatter = (value: number) =>
+    new Intl.NumberFormat('en-US').format(value);
 const currencyFormatter = (value: number) => `$${numberFormatter(value)}`;
 
 function dataOf(key: string): ChartData | null {
-    const charts = (window as { dashboardCharts?: Record<string, DashboardChartData> }).dashboardCharts;
+    const charts = (
+        window as { dashboardCharts?: Record<string, DashboardChartData> }
+    ).dashboardCharts;
     const data = charts?.[key];
 
     if (!data || !('data' in data) || data.data.length === 0) {
@@ -33,7 +36,9 @@ function dataOf(key: string): ChartData | null {
 }
 
 function securityTrendData(): SecurityTrendData | null {
-    const charts = (window as { dashboardCharts?: Record<string, DashboardChartData> }).dashboardCharts;
+    const charts = (
+        window as { dashboardCharts?: Record<string, DashboardChartData> }
+    ).dashboardCharts;
     const data = charts?.securityTrends;
 
     if (!data || !('series' in data) || data.series.length === 0) {
@@ -43,7 +48,11 @@ function securityTrendData(): SecurityTrendData | null {
     return data;
 }
 
-function renderDonut(elementId: string, key: string, fallbackPalette: string[]): void {
+function renderDonut(
+    elementId: string,
+    key: string,
+    fallbackPalette: string[],
+): void {
     const element = document.getElementById(elementId);
     const data = dataOf(key);
 
@@ -71,7 +80,11 @@ function renderDonut(elementId: string, key: string, fallbackPalette: string[]):
                 return `${numberFormatter(count)} (${Math.round(Number(value))}%)`;
             },
         },
-        tooltip: { y: { formatter: (value: number) => `${numberFormatter(value)} units` } },
+        tooltip: {
+            y: {
+                formatter: (value: number) => `${numberFormatter(value)} units`,
+            },
+        },
         plotOptions: { pie: { donut: { size: '68%' } } },
     }).render();
 }
@@ -85,7 +98,13 @@ function renderBar(elementId: string, key: string): void {
     }
 
     new ApexCharts(element, {
-        chart: { type: 'bar', height: 320, fontFamily: 'inherit', toolbar: { show: false }, animations: { easing: 'easeinout', speed: 700 } },
+        chart: {
+            type: 'bar',
+            height: 320,
+            fontFamily: 'inherit',
+            toolbar: { show: false },
+            animations: { easing: 'easeinout', speed: 700 },
+        },
         series: [{ name: 'Leads', data: data.data }],
         labels: data.labels,
         colors: data.colors ?? ['#0F286F'],
@@ -104,8 +123,17 @@ function renderBar(elementId: string, key: string): void {
             style: { fontSize: '12px', fontWeight: 600 },
         },
         xaxis: { labels: { style: { fontSize: '12px' } } },
-        yaxis: { labels: { formatter: (value: number) => numberFormatter(value), style: { fontSize: '12px' } } },
-        tooltip: { y: { formatter: (value: number) => `${numberFormatter(value)} leads` } },
+        yaxis: {
+            labels: {
+                formatter: (value: number) => numberFormatter(value),
+                style: { fontSize: '12px' },
+            },
+        },
+        tooltip: {
+            y: {
+                formatter: (value: number) => `${numberFormatter(value)} leads`,
+            },
+        },
         grid: { borderColor: 'rgba(15, 40, 111, 0.08)' },
     }).render();
 }
@@ -119,16 +147,29 @@ function renderLine(elementId: string, key: string): void {
     }
 
     new ApexCharts(element, {
-        chart: { type: 'line', height: 320, fontFamily: 'inherit', toolbar: { show: false }, animations: { easing: 'easeinout', speed: 700 } },
+        chart: {
+            type: 'line',
+            height: 320,
+            fontFamily: 'inherit',
+            toolbar: { show: false },
+            animations: { easing: 'easeinout', speed: 700 },
+        },
         series: [{ name: 'Sales', data: data.data }],
         labels: data.labels,
         colors: ['#2563EB'],
         stroke: { curve: 'smooth', width: 3 },
-        fill: { gradient: { opacityFrom: 0.35, opacityTo: 0.04, stops: [0, 90] } },
+        fill: {
+            gradient: { opacityFrom: 0.35, opacityTo: 0.04, stops: [0, 90] },
+        },
         markers: { size: 4, strokeWidth: 0, hover: { size: 6 } },
         dataLabels: { enabled: false },
         xaxis: { labels: { style: { fontSize: '12px' } } },
-        yaxis: { labels: { formatter: (value: number) => numberFormatter(value), style: { fontSize: '12px' } } },
+        yaxis: {
+            labels: {
+                formatter: (value: number) => numberFormatter(value),
+                style: { fontSize: '12px' },
+            },
+        },
         tooltip: { y: { formatter: currencyFormatter } },
         grid: { borderColor: 'rgba(15, 40, 111, 0.08)' },
     }).render();
@@ -143,15 +184,36 @@ function renderProgress(elementId: string, key: string): void {
     }
 
     new ApexCharts(element, {
-        chart: { type: 'bar', height: 320, fontFamily: 'inherit', toolbar: { show: false }, animations: { easing: 'easeinout', speed: 700 } },
+        chart: {
+            type: 'bar',
+            height: 320,
+            fontFamily: 'inherit',
+            toolbar: { show: false },
+            animations: { easing: 'easeinout', speed: 700 },
+        },
         series: [{ name: 'Completion', data: data.data }],
         labels: data.labels,
         colors: ['#0F286F'],
         legend: { show: false },
-        plotOptions: { bar: { borderRadius: 6, horizontal: true, barHeight: '55%' } },
-        dataLabels: { enabled: true, formatter: (value: number) => `${Math.round(value)}%`, style: { fontSize: '12px', fontWeight: 600 } },
-        xaxis: { min: 0, max: 100, labels: { formatter: (value: number) => `${Math.round(value)}%`, style: { fontSize: '12px' } } },
-        tooltip: { y: { formatter: (value: number) => `${Math.round(value)}%` } },
+        plotOptions: {
+            bar: { borderRadius: 6, horizontal: true, barHeight: '55%' },
+        },
+        dataLabels: {
+            enabled: true,
+            formatter: (value: number) => `${Math.round(value)}%`,
+            style: { fontSize: '12px', fontWeight: 600 },
+        },
+        xaxis: {
+            min: 0,
+            max: 100,
+            labels: {
+                formatter: (value: number) => `${Math.round(value)}%`,
+                style: { fontSize: '12px' },
+            },
+        },
+        tooltip: {
+            y: { formatter: (value: number) => `${Math.round(value)}%` },
+        },
         grid: { borderColor: 'rgba(15, 40, 111, 0.08)' },
     }).render();
 }
@@ -177,21 +239,44 @@ function renderSecurityTrends(): void {
         stroke: { curve: 'smooth', width: 3 },
         markers: { size: 3, hover: { size: 5 } },
         dataLabels: { enabled: false },
-        xaxis: { categories: data.labels, labels: { style: { fontSize: '12px' } } },
+        xaxis: {
+            categories: data.labels,
+            labels: { style: { fontSize: '12px' } },
+        },
         yaxis: {
             min: 0,
             forceNiceScale: true,
-            labels: { formatter: (value: number) => numberFormatter(Math.floor(value)) },
+            labels: {
+                formatter: (value: number) =>
+                    numberFormatter(Math.floor(value)),
+            },
         },
-        tooltip: { y: { formatter: (value: number) => `${numberFormatter(value)} events` } },
+        tooltip: {
+            y: {
+                formatter: (value: number) =>
+                    `${numberFormatter(value)} events`,
+            },
+        },
         legend: { position: 'bottom', fontSize: '12px' },
         grid: { borderColor: 'rgba(15, 40, 111, 0.08)' },
     }).render();
 }
 
-renderDonut('unitStatusChart', 'unitStatus', ['#0F286F', '#3B82F6', '#93C5FD', '#60A5FA']);
+renderDonut('unitStatusChart', 'unitStatus', [
+    '#0F286F',
+    '#3B82F6',
+    '#93C5FD',
+    '#60A5FA',
+]);
 renderBar('leadPipelineChart', 'leadPipeline');
 renderLine('salesTrendChart', 'salesTrend');
-renderDonut('leadSourcesChart', 'leadSources', ['#0F286F', '#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#BFDBFE']);
+renderDonut('leadSourcesChart', 'leadSources', [
+    '#0F286F',
+    '#2563EB',
+    '#3B82F6',
+    '#60A5FA',
+    '#93C5FD',
+    '#BFDBFE',
+]);
 renderProgress('projectProgressChart', 'projectProgress');
 renderSecurityTrends();

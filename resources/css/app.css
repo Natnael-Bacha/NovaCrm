@@ -137,7 +137,11 @@
     html,
     body,
     #app {
-        font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+        font-family:
+            'Instrument Sans',
+            system-ui,
+            -apple-system,
+            sans-serif;
         @apply bg-background text-foreground;
     }
 }
@@ -145,5 +149,9 @@
 html,
 body,
 #app {
-    font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif !important;
+    font-family:
+        'Instrument Sans',
+        system-ui,
+        -apple-system,
+        sans-serif !important;
 }

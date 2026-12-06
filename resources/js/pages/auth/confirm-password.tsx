@@ -20,7 +20,9 @@ export default function ConfirmPassword() {
                 <input
                     type="password"
                     value={data.password}
-                    onChange={(event) => setData('password', event.target.value)}
+                    onChange={(event) =>
+                        setData('password', event.target.value)
+                    }
                     autoComplete="current-password"
                     required
                 />
