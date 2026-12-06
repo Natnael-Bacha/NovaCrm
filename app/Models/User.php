@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Notifications\AccountRecoveryCode;
 use Carbon\CarbonImmutable;
+use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,6 +37,7 @@ use Spatie\LaravelPasskeys\Models\Concerns\InteractsWithPasskeys;
 
 class User extends Authenticatable implements HasPasskeys, MustVerifyEmail
 {
+    /** @use HasFactory<UserFactory> */
     use HasFactory, InteractsWithPasskeys, Notifiable, TwoFactorAuthenticatable;
 
     protected function casts(): array
@@ -79,37 +82,61 @@ class User extends Authenticatable implements HasPasskeys, MustVerifyEmail
             && CarbonImmutable::parse($lastActivityAt)->lte(now()->subMonths(3));
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function supervisor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'supervisor_id');
     }
 
+    /**
+     * @return HasMany<User, $this>
+     */
     public function agents(): HasMany
     {
         return $this->hasMany(User::class, 'supervisor_id');
     }
 
-    public function scopeAdmins($query)
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeAdmins(Builder $query): Builder
     {
         return $query->where('role', 'admin');
     }
 
-    public function scopeSupervisorsUsers($query)
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeSupervisorsUsers(Builder $query): Builder
     {
         return $query->where('role', 'supervisor');
     }
 
-    public function scopeAgentsUsers($query)
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeAgentsUsers(Builder $query): Builder
     {
         return $query->where('role', 'agent');
     }
 
-    public function leads()
+    /**
+     * @return HasMany<Lead, $this>
+     */
+    public function leads(): HasMany
     {
         return $this->hasMany(Lead::class, 'agent_id');
     }
 
-    public function actions()
+    /**
+     * @return HasMany<Action, $this>
+     */
+    public function actions(): HasMany
     {
         return $this->hasMany(Action::class, 'assigned_to');
     }

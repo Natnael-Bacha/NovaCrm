@@ -3,7 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $total_floors
+ * @property int $completed_floors
+ * @property string $project_name
+ */
 class Project extends Model
 {
     protected $fillable = [
@@ -16,7 +22,10 @@ class Project extends Model
         'due_date',
     ];
 
-    public function deals()
+    /**
+     * @return HasMany<Deal, $this>
+     */
+    public function deals(): HasMany
     {
         return $this->hasMany(Deal::class);
     }

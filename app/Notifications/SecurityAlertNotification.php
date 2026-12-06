@@ -13,6 +13,7 @@ final class SecurityAlertNotification extends Notification
         public readonly bool $escalation = false,
     ) {}
 
+    /** @return array<int, string> */
     public function via(object $notifiable): array
     {
         return ['mail'];

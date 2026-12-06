@@ -11,6 +11,7 @@ use Inertia\Response;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 final class TwoFactorSetupController extends Controller
 {
@@ -57,7 +58,7 @@ final class TwoFactorSetupController extends Controller
         return redirect()->route('two-factor.setup');
     }
 
-    public function store(Request $request, ConfirmTwoFactorAuthentication $confirm)
+    public function store(Request $request, ConfirmTwoFactorAuthentication $confirm): SymfonyResponse
     {
         if (! $this->hasRecentPasswordConfirmation($request)) {
             return redirect()->route('two-factor.setup');

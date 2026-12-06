@@ -202,17 +202,17 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(TwoFactorAuthenticationFailed::class, function (TwoFactorAuthenticationFailed $event): void {
             app(AuditLogger::class)->record(
                 'authentication.two_factor.failed',
-                actor: $event->user instanceof User ? $event->user : null,
+                actor: $event->user,
             );
             app(AuditLogger::class)->record('security.alert', [
                 'alert_type' => 'two_factor_authentication_failed',
-            ], actor: $event->user instanceof User ? $event->user : null);
+            ], actor: $event->user);
         });
 
         Event::listen(ValidTwoFactorAuthenticationCodeProvided::class, function (ValidTwoFactorAuthenticationCodeProvided $event): void {
             app(AuditLogger::class)->record(
                 'authentication.two_factor.succeeded',
-                actor: $event->user instanceof User ? $event->user : null,
+                actor: $event->user,
             );
         });
 

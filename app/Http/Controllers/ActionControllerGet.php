@@ -5,10 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Action;
 use App\Models\Lead;
 use App\Models\User;
+use Illuminate\View\View;
 
 class ActionControllerGet extends Controller
 {
-    public function getActions()
+    public function getActions(): View
     {
         $this->authorize('viewAny', Action::class);
         $user = auth()->user();

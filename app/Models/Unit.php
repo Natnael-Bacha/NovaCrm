@@ -4,7 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property string $status
+ */
 class Unit extends Model
 {
     protected $fillable = [
@@ -20,12 +24,18 @@ class Unit extends Model
     /**
      * Unit belongs to a project
      */
+    /**
+     * @return BelongsTo<Project, $this>
+     */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    public function deal()
+    /**
+     * @return HasOne<Deal, $this>
+     */
+    public function deal(): HasOne
     {
         return $this->hasOne(Deal::class);
     }

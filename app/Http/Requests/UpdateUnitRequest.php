@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\Project;
+use App\Models\Unit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateUnitRequest extends FormRequest
 {
@@ -25,9 +27,14 @@ class UpdateUnitRequest extends FormRequest
         );
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $unit = $this->route('unit');
+
+        if (! $unit instanceof Unit) {
+            abort(404);
+        }
 
         return [
             'project_id' => [
@@ -76,16 +83,19 @@ class UpdateUnitRequest extends FormRequest
         ];
     }
 
-    public function withValidator($validator)
+    public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator) {
-            if (! $this->project_id || ! $this->floor) {
+            $projectId = $this->input('project_id');
+            $floor = $this->input('floor');
+
+            if (! is_numeric($projectId) || ! is_numeric($floor)) {
                 return;
             }
 
-            $project = Project::find($this->project_id);
+            $project = Project::find((int) $projectId);
 
-            if ($project && $this->floor > $project->total_floors) {
+            if ($project !== null && (int) $floor > $project->total_floors) {
                 $validator->errors()->add(
                     'floor',
                     'The selected floor exceeds the total floors of the project.'

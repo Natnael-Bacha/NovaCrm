@@ -18,6 +18,9 @@ trait PasswordValidationRules
         return ['required', 'string', Password::default(), new NotBreachedPassword, 'confirmed'];
     }
 
+    /**
+     * @return array<int, Password|ValidationRule|array<mixed>|string>
+     */
     protected function nullablePasswordRules(): array
     {
         return ['nullable', 'string', Password::default(), new NotBreachedPassword, 'confirmed'];

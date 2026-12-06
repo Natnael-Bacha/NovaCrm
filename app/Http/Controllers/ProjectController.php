@@ -5,10 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use App\Models\Project;
+use Illuminate\Http\RedirectResponse;
 
 class ProjectController extends Controller
 {
-    public function createProject(StoreProjectRequest $request)
+    public function createProject(StoreProjectRequest $request): RedirectResponse
     {
 
         $this->authorize('create', Project::class);
@@ -19,7 +20,7 @@ class ProjectController extends Controller
         return redirect()->back()->with('success', 'Project created successfully.');
     }
 
-    public function updateProject(UpdateProjectRequest $request, Project $project)
+    public function updateProject(UpdateProjectRequest $request, Project $project): RedirectResponse
     {
 
         $this->authorize('update', $project);
@@ -32,7 +33,7 @@ class ProjectController extends Controller
             ->with('success', 'Project updated successfully.');
     }
 
-    public function deleteProject(Project $project)
+    public function deleteProject(Project $project): RedirectResponse
     {
         $this->authorize('delete', $project);
 

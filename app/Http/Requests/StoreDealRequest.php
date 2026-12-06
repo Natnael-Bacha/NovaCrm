@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreDealRequest extends FormRequest
 {
@@ -24,6 +25,7 @@ class StoreDealRequest extends FormRequest
         );
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
@@ -93,7 +95,7 @@ class StoreDealRequest extends FormRequest
         ];
     }
 
-    public function withValidator($validator)
+    public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator) {
             if (

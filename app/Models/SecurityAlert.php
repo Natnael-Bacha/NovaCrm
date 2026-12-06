@@ -2,9 +2,14 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property array<string, mixed> $metadata
+ * @property CarbonImmutable|null $last_notified_at
+ */
 class SecurityAlert extends Model
 {
     protected $fillable = [
@@ -38,11 +43,17 @@ class SecurityAlert extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function acknowledgedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'acknowledged_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function resolvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');

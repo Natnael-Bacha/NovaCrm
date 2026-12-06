@@ -9,10 +9,11 @@ use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class LeadControllerGet extends Controller
 {
-    public function getLeads()
+    public function getLeads(): View
     {
 
         $this->authorize('viewAny', Lead::class);
@@ -22,7 +23,7 @@ class LeadControllerGet extends Controller
         return view('admin.pipeline', compact('leads'));
     }
 
-    public function index()
+    public function index(): View
     {
         $this->authorize('viewAny', Lead::class);
 
@@ -58,7 +59,7 @@ class LeadControllerGet extends Controller
 
     }
 
-    public function supervisorLeads(Request $request)
+    public function supervisorLeads(Request $request): View
     {
         $this->authorize('viewAny', Lead::class);
 

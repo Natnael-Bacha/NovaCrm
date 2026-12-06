@@ -9,6 +9,15 @@ use Illuminate\Support\Collection;
 use LogicException;
 use Spatie\Activitylog\Models\Activity;
 
+/**
+ * @property int $sequence
+ * @property string $previous_hash
+ * @property string $entry_hash
+ * @property string|null $actor_username
+ * @property string|null $ip_address
+ * @property string|null $reason
+ * @property Collection<string, mixed> $properties
+ */
 class ImmutableActivity extends Activity
 {
     protected $hidden = [
@@ -19,6 +28,7 @@ class ImmutableActivity extends Activity
         'entry_hash',
     ];
 
+    /** @var array<string, mixed>|null */
     private ?array $decryptedPayloadCache = null;
 
     public function save(array $options = [])
@@ -51,28 +61,35 @@ class ImmutableActivity extends Activity
         return new ImmutableActivityBuilder($query);
     }
 
+    /** @return Attribute<mixed, never> */
     protected function description(): Attribute
     {
         return Attribute::get(fn ($value) => $this->payloadValue('description', $value));
     }
 
+    /** @return Attribute<Collection<string, mixed>, never> */
     protected function properties(): Attribute
     {
-        return Attribute::get(fn ($value) => collect(
-            $this->payloadValue('properties', $this->decodeProperties($value)),
-        ));
+        return Attribute::get(
+            fn ($value) => collect(
+                $this->decodeProperties($this->payloadValue('properties', $value)),
+            ),
+        );
     }
 
+    /** @return Attribute<mixed, never> */
     protected function actorUsername(): Attribute
     {
         return Attribute::get(fn ($value) => $this->payloadValue('actor_username', $value));
     }
 
+    /** @return Attribute<mixed, never> */
     protected function ipAddress(): Attribute
     {
         return Attribute::get(fn ($value) => $this->payloadValue('ip_address', $value));
     }
 
+    /** @return Attribute<mixed, never> */
     protected function reason(): Attribute
     {
         return Attribute::get(fn ($value) => $this->payloadValue('reason', $value));

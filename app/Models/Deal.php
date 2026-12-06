@@ -3,7 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read Lead $lead
+ * @property-read Unit $unit
+ */
 class Deal extends Model
 {
     protected $fillable = [
@@ -28,22 +33,34 @@ class Deal extends Model
         'start_date' => 'date',
     ];
 
-    public function lead()
+    /**
+     * @return BelongsTo<Lead, $this>
+     */
+    public function lead(): BelongsTo
     {
         return $this->belongsTo(Lead::class);
     }
 
-    public function project()
+    /**
+     * @return BelongsTo<Project, $this>
+     */
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    public function unit()
+    /**
+     * @return BelongsTo<Unit, $this>
+     */
+    public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
     }
 
-    public function collector()
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function collector(): BelongsTo
     {
         return $this->belongsTo(User::class, 'collector_id');
     }

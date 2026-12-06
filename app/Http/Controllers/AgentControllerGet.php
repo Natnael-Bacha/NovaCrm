@@ -7,10 +7,11 @@ use App\Models\Deal;
 use App\Models\Lead;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class AgentControllerGet extends Controller
 {
-    public function getAgentLeads()
+    public function getAgentLeads(): View
     {
         $this->authorize('viewLeadsAsAgent', Lead::class);
         $leads = Lead::with('agent')
@@ -20,7 +21,7 @@ class AgentControllerGet extends Controller
         return view('agent.leads', compact('leads'));
     }
 
-    public function getAgentDeals()
+    public function getAgentDeals(): View
     {
         $this->authorize('viewDealsAsAgent', Deal::class);
 
@@ -38,7 +39,7 @@ class AgentControllerGet extends Controller
         return view('agent.deals', compact('deals'));
     }
 
-    public function getAgentActions(Request $request)
+    public function getAgentActions(Request $request): View
     {
         $this->authorize('viewActionsAsAgent', Action::class);
 

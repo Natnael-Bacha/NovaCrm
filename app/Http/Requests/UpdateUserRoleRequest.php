@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,8 +13,15 @@ class UpdateUserRoleRequest extends FormRequest
         return true;
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
+        $user = $this->route('user');
+
+        if (! $user instanceof User) {
+            abort(404);
+        }
+
         return [
             'role' => [
                 'required',
@@ -22,7 +30,7 @@ class UpdateUserRoleRequest extends FormRequest
             'supervisor_id' => [
                 Rule::requiredIf(fn () => $this->input('role') === 'agent'),
                 'nullable',
-                Rule::notIn([$this->route('user')->id]),
+                Rule::notIn([$user->id]),
                 Rule::exists('users', 'id')->where('role', 'supervisor'),
             ],
             'current_password' => [

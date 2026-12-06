@@ -23,7 +23,9 @@ final class AuditLogger
             $actor = Auth::user();
         }
 
-        $actorUsername ??= $actor?->email ?? $actor?->full_name;
+        if ($actor !== null) {
+            $actorUsername ??= $actor->email;
+        }
         $safeProperties = $this->sanitizeProperties($properties);
         $activity = activity($logName)
             ->event($action)

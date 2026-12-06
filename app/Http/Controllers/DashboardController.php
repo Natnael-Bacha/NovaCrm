@@ -8,13 +8,18 @@ use App\Models\Lead;
 use App\Models\Project;
 use App\Models\SecurityAlert;
 use App\Models\Unit;
+use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 use InvalidArgumentException;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $validated = $request->validate([
             'period' => ['nullable', 'string', 'in:7D,30D,90D,All,Custom'],
@@ -173,12 +178,12 @@ class DashboardController extends Controller
         foreach ($seriesDefinitions as $name => $events) {
             $series[] = [
                 'name' => $name,
-                'data' => $dates->map(function ($date) use ($dailyEvents, $events): int {
+                'data' => array_values($dates->map(function (CarbonImmutable $date) use ($dailyEvents, $events): int {
                     return (int) $dailyEvents
                         ->where('activity_date', $date->format('Y-m-d'))
                         ->whereIn('event', $events)
                         ->sum('total');
-                })->all(),
+                })->all()),
             ];
         }
 
@@ -194,14 +199,19 @@ class DashboardController extends Controller
         return [
             'stats' => $stats,
             'chart' => [
-                'labels' => $dates->map(fn ($date) => $date->format('M j'))->all(),
+                'labels' => array_values($dates->map(fn (CarbonImmutable $date): string => $date->format('M j'))->all()),
                 'series' => $series,
             ],
             'recent_activity' => $recentActivity,
         ];
     }
 
-    protected function getTrend($modelClass, $condition = null)
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  (Closure(Builder<Model>): mixed)|null  $condition
+     * @return list<int>
+     */
+    protected function getTrend(string $modelClass, ?Closure $condition = null): array
     {
         $startDate = now()->subDays(6)->startOfDay();
         $query = $modelClass::where('created_at', '>=', $startDate)
@@ -217,13 +227,18 @@ class DashboardController extends Controller
         $trend = [];
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i)->format('Y-m-d');
-            $trend[] = $results[$date] ?? 0;
+            $trend[] = (int) ($results[$date] ?? 0);
         }
 
         return $trend;
     }
 
-    protected function getTrendSum($modelClass, $column, $condition = null)
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  (Closure(Builder<Model>): mixed)|null  $condition
+     * @return list<float>
+     */
+    protected function getTrendSum(string $modelClass, string $column, ?Closure $condition = null): array
     {
         if (! in_array($column, ['deal_amount'], true)) {
             throw new InvalidArgumentException(sprintf('Unsupported trend sum column [%s].', $column));
@@ -243,13 +258,16 @@ class DashboardController extends Controller
         $trend = [];
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i)->format('Y-m-d');
-            $trend[] = $results[$date] ?? 0;
+            $trend[] = (float) ($results[$date] ?? 0);
         }
 
         return $trend;
     }
 
-    protected function generateSparklinePath($data)
+    /**
+     * @param  list<int|float>  $data
+     */
+    protected function generateSparklinePath(array $data): string
     {
         if (empty($data)) {
             return 'M0 30 L100 30';
@@ -273,7 +291,10 @@ class DashboardController extends Controller
         return implode(' ', $points);
     }
 
-    protected function generateSparklineFill($data)
+    /**
+     * @param  list<int|float>  $data
+     */
+    protected function generateSparklineFill(array $data): string
     {
         $path = $this->generateSparklinePath($data);
         if ($path === 'M0 30 L100 30') {
@@ -283,6 +304,9 @@ class DashboardController extends Controller
         return $path.' L100 30 L0 30 Z';
     }
 
+    /**
+     * @return array{labels: list<string>, data: list<mixed>, colors: list<string>}
+     */
     protected function unitStatusChart(): array
     {
         $units = Unit::selectRaw('status, COUNT(*) as total')
@@ -291,12 +315,15 @@ class DashboardController extends Controller
             ->pluck('total', 'status');
 
         return [
-            'labels' => $units->keys()->map(fn (string $status) => ucfirst($status))->values()->toArray(),
-            'data' => $units->values()->toArray(),
+            'labels' => array_values($units->keys()->map(fn ($status): string => ucfirst((string) $status))->all()),
+            'data' => array_values($units->values()->map(fn ($total): int => (int) $total)->all()),
             'colors' => ['#0F286F', '#3B82F6', '#93C5FD', '#60A5FA'],
         ];
     }
 
+    /**
+     * @return array{labels: list<string>, data: list<mixed>, colors: list<string>}
+     */
     protected function leadPipelineChart(): array
     {
         $data = Lead::selectRaw('current_stage, COUNT(*) as total')
@@ -305,12 +332,15 @@ class DashboardController extends Controller
             ->pluck('total', 'current_stage');
 
         return [
-            'labels' => $data->keys()->map(fn (string $stage) => ucfirst($stage))->values()->toArray(),
-            'data' => $data->values()->toArray(),
+            'labels' => array_values($data->keys()->map(fn ($stage): string => ucfirst((string) $stage))->all()),
+            'data' => array_values($data->values()->map(fn ($total): int => (int) $total)->all()),
             'colors' => ['#1A365D', '#2B6CB0', '#4299E1', '#63B3ED', '#90CDF4'],
         ];
     }
 
+    /**
+     * @return array{labels: list<string>, data: list<int|float>}
+     */
     protected function salesTrendChart(): array
     {
         $deals = Deal::where('payment_status', 'fully_paid')->get();
@@ -318,14 +348,17 @@ class DashboardController extends Controller
         $salesByMonth = $deals->groupBy(fn (Deal $deal) => $deal->created_at->format('Y-m'))
             ->map(fn ($group) => $group->sum('deal_amount'));
 
-        $months = collect(range(11, 0))->map(fn (int $offset) => now()->subMonths($offset));
+        $months = collect(range(11, 0))->map(fn (int $offset): CarbonImmutable => now()->subMonths($offset));
 
         return [
-            'labels' => $months->map(fn ($date) => $date->format('M Y'))->toArray(),
-            'data' => $months->map(fn ($date) => (int) ($salesByMonth[$date->format('Y-m')] ?? 0))->toArray(),
+            'labels' => array_values($months->map(fn (CarbonImmutable $date): string => $date->format('M Y'))->all()),
+            'data' => array_values($months->map(fn (CarbonImmutable $date): int => (int) ($salesByMonth[$date->format('Y-m')] ?? 0))->all()),
         ];
     }
 
+    /**
+     * @return array{labels: list<string>, data: list<mixed>, colors: list<string>}
+     */
     protected function leadSourcesChart(): array
     {
         $sources = Lead::selectRaw('lead_source, COUNT(*) as total')
@@ -334,25 +367,28 @@ class DashboardController extends Controller
             ->pluck('total', 'lead_source');
 
         return [
-            'labels' => $sources->keys()->map(fn (string $source) => ucfirst($source))->values()->toArray(),
-            'data' => $sources->values()->toArray(),
+            'labels' => array_values($sources->keys()->map(fn ($source): string => ucfirst((string) $source))->all()),
+            'data' => array_values($sources->values()->map(fn ($total): int => (int) $total)->all()),
             'colors' => ['#0F286F', '#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#BFDBFE'],
         ];
     }
 
+    /**
+     * @return array{labels: list<string>, data: list<int|float>}
+     */
     protected function projectProgressChart(): array
     {
         $projects = Project::all();
 
         return [
-            'labels' => $projects->map(
-                fn (Project $project) => $project->completed_floors.'/'.$project->total_floors.' floors'
-            )->toArray(),
-            'data' => $projects->map(function (Project $project) {
+            'labels' => array_values($projects->map(
+                fn (Project $project): string => $project->completed_floors.'/'.$project->total_floors.' floors'
+            )->all()),
+            'data' => array_values($projects->map(function (Project $project): int {
                 return $project->total_floors > 0
-                    ? round(($project->completed_floors / $project->total_floors) * 100)
+                    ? (int) round(($project->completed_floors / $project->total_floors) * 100)
                     : 0;
-            })->toArray(),
+            })->all()),
         ];
     }
 }

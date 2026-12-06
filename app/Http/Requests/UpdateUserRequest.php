@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Concerns\PasswordValidationRules;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -27,9 +29,14 @@ class UpdateUserRequest extends FormRequest
         );
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $user = $this->route('user');
+
+        if (! $user instanceof User) {
+            abort(404);
+        }
 
         return [
 
@@ -44,7 +51,7 @@ class UpdateUserRequest extends FormRequest
                 'email',
                 'lowercase',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($this->route('user')->id),
+                Rule::unique('users', 'email')->ignore($user->id),
             ],
 
             'role' => [
@@ -72,7 +79,7 @@ class UpdateUserRequest extends FormRequest
         ];
     }
 
-    public function withValidator($validator)
+    public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator) {
 

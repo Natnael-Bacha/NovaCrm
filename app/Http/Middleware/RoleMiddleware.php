@@ -11,7 +11,7 @@ class RoleMiddleware
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function handle(Request $request, Closure $next, ...$roles): mixed
+    public function handle(Request $request, Closure $next, string ...$roles): mixed
     {
         if (! Auth::check()) {
             $this->audit->record('authorization.denied', [

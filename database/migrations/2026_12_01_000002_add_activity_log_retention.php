@@ -206,6 +206,7 @@ return new class extends Migration
         }
     }
 
+    /** @param literal-string $table */
     private function dropDeleteTrigger(Connection $connection, string $table): void
     {
         $driver = $connection->getDriverName();
@@ -228,6 +229,7 @@ return new class extends Migration
         }
     }
 
+    /** @param literal-string $table */
     private function dropRetentionTriggers(Connection $connection, string $table): void
     {
         $driver = $connection->getDriverName();
@@ -268,12 +270,16 @@ return new class extends Migration
         }
     }
 
+    /** @return literal-string */
     private function quoteIdentifier(string $identifier, string $driver): string
     {
         if (! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $identifier)) {
             throw new RuntimeException('The configured activity log table name is not a valid identifier.');
         }
 
-        return $driver === 'mysql' ? '`'.$identifier.'`' : '"'.$identifier.'"';
+        $quotedIdentifier = $driver === 'mysql' ? '`'.$identifier.'`' : '"'.$identifier.'"';
+
+        /** @var literal-string&non-falsy-string $quotedIdentifier */
+        return $quotedIdentifier;
     }
 };

@@ -12,12 +12,12 @@ use RuntimeException;
 class InitialAdminSeeder extends Seeder
 {
     /**
-     * Create the first admin account, prompting for its credentials on the console.
+     * Create the first admin account using configured credentials.
      */
     public function run(): void
     {
         if (User::where('role', 'admin')->exists()) {
-            $this->command?->warn('An admin already exists. Skipping initial admin creation.');
+            $this->command->warn('An admin already exists. Skipping initial admin creation.');
 
             return;
         }
@@ -26,18 +26,14 @@ class InitialAdminSeeder extends Seeder
             throw new RuntimeException('InitialAdminSeeder must be run from the console.');
         }
 
-        $this->command->info('Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol. Avoid names, dates, and passwords used elsewhere. New passwords are checked against Have I Been Pwned.');
+        $email = config('app.initial_admin.email');
+        $password = config('app.initial_admin.password');
 
-        $email = $this->command->ask('Initial admin email address');
-        $password = $this->command->secret('Initial admin password');
-        $passwordConfirmation = $this->command->secret('Confirm initial admin password');
-
-        if ($password !== $passwordConfirmation) {
-            $this->command->error('The password confirmation does not match.');
-
-            return;
+        if (! is_string($email) || trim($email) === '' || ! is_string($password) || $password === '') {
+            throw new RuntimeException('ADMIN_EMAIL and ADMIN_PASSWORD must be configured before creating the initial admin.');
         }
 
+        $email = trim($email);
         $validator = Validator::make(
             ['email' => $email, 'password' => $password],
             [
@@ -52,11 +48,9 @@ class InitialAdminSeeder extends Seeder
         );
 
         if ($validator->fails()) {
-            $this->command->error(
+            throw new RuntimeException(
                 'Invalid initial admin credentials: '.implode(' ', $validator->errors()->all())
             );
-
-            return;
         }
 
         $admin = User::create([

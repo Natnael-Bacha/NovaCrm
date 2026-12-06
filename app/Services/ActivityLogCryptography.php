@@ -78,7 +78,7 @@ final class ActivityLogCryptography
     {
         $payload = [
             'description' => $activity->description,
-            'properties' => $activity->properties?->toArray() ?? [],
+            'properties' => $activity->properties->toArray(),
             'actor_username' => $activity->actor_username,
             'ip_address' => $activity->ip_address,
             'reason' => $activity->reason,
@@ -111,10 +111,11 @@ final class ActivityLogCryptography
             (int) $connection->table(config('activitylog.table_name'))->max('id'),
             (int) $retentionId,
         );
-        $sequence = (int) $state->last_sequence + 1;
+        $state = (array) $state;
+        $sequence = (int) $state['last_sequence'] + 1;
         $activity->setAttribute('id', $lastId + 1);
         $activity->setAttribute('sequence', $sequence);
-        $activity->setAttribute('previous_hash', $state->head_hash);
+        $activity->setAttribute('previous_hash', $state['head_hash']);
         $activity->setAttribute('entry_hash', $this->entryHash($activity->getAttributes()));
     }
 
@@ -166,26 +167,30 @@ final class ActivityLogCryptography
 
     /**
      * @param  iterable<array<string, mixed>|object>  $rows
-     * @param  object{retained_through_sequence?: int|string, retained_through_hash?: string}|null  $anchor
+     * @param  array<string, mixed>|object|null  $state
+     * @param  array<string, mixed>|object|null  $anchor
      * @return array{valid: bool, entries_checked: int, sequence?: int, reason?: string}
      */
     public function verifyRows(
         iterable $rows,
-        ?object $state,
-        ?object $anchor = null,
+        array|object|null $state,
+        array|object|null $anchor = null,
         bool $entriesBeforeAnchorRemain = false,
     ): array {
+        $state = $state === null ? null : (array) $state;
+        $anchor = $anchor === null ? null : (array) $anchor;
+
         if ($entriesBeforeAnchorRemain) {
             return [
                 'valid' => false,
                 'entries_checked' => 0,
-                'sequence' => (int) ($anchor->retained_through_sequence ?? 0),
+                'sequence' => (int) ($anchor['retained_through_sequence'] ?? 0),
                 'reason' => 'entries_before_retention_anchor',
             ];
         }
 
-        $expectedSequence = (int) ($anchor->retained_through_sequence ?? 0);
-        $previousHash = $anchor->retained_through_hash ?? self::ZERO_HASH;
+        $expectedSequence = (int) ($anchor['retained_through_sequence'] ?? 0);
+        $previousHash = $anchor['retained_through_hash'] ?? self::ZERO_HASH;
         $entriesChecked = 0;
 
         foreach ($rows as $row) {
@@ -251,8 +256,8 @@ final class ActivityLogCryptography
 
         if (
             $state === null
-            || (int) $state->last_sequence !== $expectedSequence
-            || ! hash_equals($previousHash, (string) $state->head_hash)
+            || (int) ($state['last_sequence'] ?? 0) !== $expectedSequence
+            || ! hash_equals($previousHash, (string) ($state['head_hash'] ?? ''))
         ) {
             return [
                 'valid' => false,
@@ -306,6 +311,10 @@ final class ActivityLogCryptography
 
     /**
      * @param  array<string, mixed>  $values
+     */
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  list<string>  $searchable
      */
     private function collectSearchableValues(array $values, array &$searchable): void
     {

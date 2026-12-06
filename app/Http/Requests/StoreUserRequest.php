@@ -25,6 +25,7 @@ class StoreUserRequest extends FormRequest
         );
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $rules = [

@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Models\Unit;
+use Illuminate\View\View;
 
 class UnitControllerGet extends Controller
 {
-    public function getUnits()
+    public function getUnits(): View
     {
 
         $this->authorize('viewAny', Unit::class);

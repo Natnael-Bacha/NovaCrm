@@ -23,6 +23,7 @@ class UpdateActionRequest extends FormRequest
         );
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
+use Illuminate\View\View;
 
 class ProjectControllerGet extends Controller
 {
-    public function getProjects()
+    public function getProjects(): View
     {
 
         $this->authorize('viewAny', Project::class);
@@ -16,7 +18,7 @@ class ProjectControllerGet extends Controller
         return view('admin.projects', compact('projects'));
     }
 
-    public function edit(Project $project)
+    public function edit(Project $project): JsonResponse
     {
         $this->authorize('view', $project);
 

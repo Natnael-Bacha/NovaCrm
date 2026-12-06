@@ -292,15 +292,19 @@ return new class extends Migration
         }
     }
 
+    /** @return literal-string */
     private function quoteIdentifier(string $identifier, string $driver): string
     {
         $this->assertIdentifier($identifier);
 
-        return match ($driver) {
+        $quotedIdentifier = match ($driver) {
             'mysql' => '`'.$identifier.'`',
             'pgsql' => '"'.$identifier.'"',
             default => '"'.$identifier.'"',
         };
+
+        /** @var literal-string&non-falsy-string $quotedIdentifier */
+        return $quotedIdentifier;
     }
 
     private function assertIdentifier(string $identifier): void

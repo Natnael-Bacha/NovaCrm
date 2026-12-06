@@ -34,7 +34,7 @@ class DealController extends Controller
             ])->withInput();
         }
 
-        $unit = Unit::findOrFail($validated['unit_id']);
+        $unit = Unit::query()->whereKey($validated['unit_id'])->firstOrFail();
 
         if ($unit->status !== 'available') {
             return back()->withErrors([
@@ -98,7 +98,7 @@ class DealController extends Controller
             ->with('success', 'Deal created successfully!');
     }
 
-    public function updateDeal(UpdateDealRequest $request, Deal $deal)
+    public function updateDeal(UpdateDealRequest $request, Deal $deal): RedirectResponse
     {
         $this->authorize('update', $deal);
 
@@ -155,21 +155,19 @@ class DealController extends Controller
             ->with('success', 'Deal updated successfully!');
     }
 
-    public function deleteDeal(DeleteDealRequest $request, Deal $deal)
+    public function deleteDeal(DeleteDealRequest $request, Deal $deal): RedirectResponse
     {
         $this->authorize('delete', $deal);
 
         $validated = $request->validated();
 
         DB::transaction(function () use ($deal, $validated) {
-            if ($deal->unit && $deal->lead) {
-                $deal->unit->update([
-                    'status' => $validated['status'],
-                ]);
-                $deal->lead->update([
-                    'current_stage' => $validated['current_stage'],
-                ]);
-            }
+            $deal->unit->update([
+                'status' => $validated['status'],
+            ]);
+            $deal->lead->update([
+                'current_stage' => $validated['current_stage'],
+            ]);
 
             $deal->delete();
         });
@@ -177,7 +175,7 @@ class DealController extends Controller
         return back()->with('success', 'Deal deleted and unit and lead status updated successfully.');
     }
 
-    public function updateDealPaymentStatus(UpdateDealPaymentStatusRequest $request, Deal $deal)
+    public function updateDealPaymentStatus(UpdateDealPaymentStatusRequest $request, Deal $deal): RedirectResponse
     {
 
         $this->authorize('update', $deal);

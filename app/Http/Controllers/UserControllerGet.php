@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\View\View;
 
 class UserControllerGet extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $this->authorize('viewAny', User::class);
 

@@ -5,10 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Deal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class CollectorControllerGet extends Controller
 {
-    public function getCollectorDeals(Request $request)
+    public function getCollectorDeals(Request $request): View
     {
         $this->authorize('viewDealsAsCollector', Deal::class);
 

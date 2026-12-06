@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,9 +25,14 @@ class UpdateProjectRequest extends FormRequest
         );
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $project = $this->route('project');
+
+        if (! $project instanceof Project) {
+            abort(404);
+        }
 
         return [
             'project_name' => [

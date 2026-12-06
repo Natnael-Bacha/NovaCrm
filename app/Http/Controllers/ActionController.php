@@ -8,10 +8,11 @@ use App\Http\Requests\UpdateActionRequest;
 use App\Http\Requests\UpdateActionStatusRequest;
 use App\Models\Action;
 use App\Models\Lead;
+use Illuminate\Http\RedirectResponse;
 
 class ActionController extends Controller
 {
-    public function createAction(StoreActionRequest $request, Lead $lead)
+    public function createAction(StoreActionRequest $request, Lead $lead): RedirectResponse
     {
         $this->authorize('create', Action::class);
         $validated = $request->validated();
@@ -30,7 +31,7 @@ class ActionController extends Controller
             ->with('success', 'Action created successfully');
     }
 
-    public function updateAction(UpdateActionRequest $request, Action $action)
+    public function updateAction(UpdateActionRequest $request, Action $action): RedirectResponse
     {
         $this->authorize('update', $action);
         $validated = $request->validated();
@@ -49,7 +50,7 @@ class ActionController extends Controller
             ->with('success', 'Action updated successfully.');
     }
 
-    public function deleteAction(Action $action)
+    public function deleteAction(Action $action): RedirectResponse
     {
         $this->authorize('delete', $action);
         $action->delete();
@@ -59,7 +60,7 @@ class ActionController extends Controller
             ->with('success', 'Action deleted successfully.');
     }
 
-    public function updateActionActivity(UpdateActionActivityRequest $request, Action $action)
+    public function updateActionActivity(UpdateActionActivityRequest $request, Action $action): RedirectResponse
     {
         $this->authorize('update', $action);
         $validated = $request->validated();
@@ -73,7 +74,7 @@ class ActionController extends Controller
             ->with('success', 'Activity type updated successfully.');
     }
 
-    public function updateActionStatus(UpdateActionStatusRequest $request, Action $action)
+    public function updateActionStatus(UpdateActionStatusRequest $request, Action $action): RedirectResponse
     {
         $this->authorize('updateStatus', $action);
         $validated = $request->validated();

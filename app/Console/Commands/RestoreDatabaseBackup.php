@@ -57,7 +57,7 @@ final class RestoreDatabaseBackup extends Command
                 throw new \RuntimeException('Dump file is empty.');
             }
 
-            DB::connection($connection)->unprepared($sql);
+            DB::connection($connection)->getPdo()->exec($sql);
 
             $this->info("Database restore completed into connection [{$connection}].");
             $this->log($auditLogger, 'backup.restore.completed', $path, $connection, ['dump' => $dumpPath]);

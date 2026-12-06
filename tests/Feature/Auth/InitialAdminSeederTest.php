@@ -6,13 +6,17 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 
-test('initial admin seeder prompts for credentials and creates an admin that must change its password', function () {
+beforeEach(function () {
+    config([
+        'app.initial_admin.email' => 'initial.admin@example.com',
+        'app.initial_admin.password' => 'StrongPass@123',
+    ]);
+});
+
+test('initial admin seeder creates an admin from configured credentials without prompting', function () {
     Notification::fake();
 
     $this->artisan('db:seed', ['--class' => InitialAdminSeeder::class])
-        ->expectsQuestion('Initial admin email address', 'initial.admin@example.com')
-        ->expectsQuestion('Initial admin password', 'StrongPass@123')
-        ->expectsQuestion('Confirm initial admin password', 'StrongPass@123')
         ->assertExitCode(0);
 
     $admin = User::sole();
@@ -29,9 +33,6 @@ test('initial admin seeder prompts for credentials and creates an admin that mus
 
 test('initial admin seeder does not create a second admin', function () {
     $this->artisan('db:seed', ['--class' => InitialAdminSeeder::class])
-        ->expectsQuestion('Initial admin email address', 'initial.admin@example.com')
-        ->expectsQuestion('Initial admin password', 'StrongPass@123')
-        ->expectsQuestion('Confirm initial admin password', 'StrongPass@123')
         ->assertExitCode(0);
 
     $this->artisan('db:seed', ['--class' => InitialAdminSeeder::class])
@@ -41,21 +42,22 @@ test('initial admin seeder does not create a second admin', function () {
 });
 
 test('initial admin seeder rejects passwords that do not meet the requirements', function () {
-    $this->artisan('db:seed', ['--class' => InitialAdminSeeder::class])
-        ->expectsQuestion('Initial admin email address', 'initial.admin@example.com')
-        ->expectsQuestion('Initial admin password', 'weakpassword')
-        ->expectsQuestion('Confirm initial admin password', 'weakpassword')
-        ->assertExitCode(0);
+    config(['app.initial_admin.password' => 'weakpassword']);
+
+    expect(fn () => $this->artisan('db:seed', ['--class' => InitialAdminSeeder::class]))
+        ->toThrow(RuntimeException::class, 'Invalid initial admin credentials');
 
     expect(User::where('role', 'admin')->exists())->toBeFalse();
 });
 
-test('initial admin seeder rejects mismatched password confirmations', function () {
-    $this->artisan('db:seed', ['--class' => InitialAdminSeeder::class])
-        ->expectsQuestion('Initial admin email address', 'initial.admin@example.com')
-        ->expectsQuestion('Initial admin password', 'StrongPass@123')
-        ->expectsQuestion('Confirm initial admin password', 'DifferentPass@123')
-        ->assertExitCode(0);
+test('initial admin seeder fails when required credentials are not configured', function () {
+    config([
+        'app.initial_admin.email' => null,
+        'app.initial_admin.password' => null,
+    ]);
+
+    expect(fn () => $this->artisan('db:seed', ['--class' => InitialAdminSeeder::class]))
+        ->toThrow(RuntimeException::class, 'ADMIN_EMAIL and ADMIN_PASSWORD must be configured');
 
     expect(User::where('role', 'admin')->exists())->toBeFalse();
 });

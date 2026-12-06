@@ -2,9 +2,13 @@
 
 namespace App\Database\Eloquent;
 
+use App\Models\ImmutableActivity;
 use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 
+/**
+ * @extends Builder<ImmutableActivity>
+ */
 class ImmutableActivityBuilder extends Builder
 {
     public function update(array $values)
