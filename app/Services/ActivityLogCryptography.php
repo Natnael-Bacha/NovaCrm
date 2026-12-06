@@ -8,15 +8,15 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use RuntimeException;
 use JsonException;
+use RuntimeException;
 
 final class ActivityLogCryptography
 {
     private const ZERO_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
 
     /**
-     * @param array<string, mixed> $payload
+     * @param  array<string, mixed>  $payload
      */
     public function encryptPayload(array $payload): string
     {
@@ -42,7 +42,7 @@ final class ActivityLogCryptography
     }
 
     /**
-     * @param array<string, mixed> $payload
+     * @param  array<string, mixed>  $payload
      */
     public function searchIndex(array $payload): string
     {
@@ -165,8 +165,8 @@ final class ActivityLogCryptography
     }
 
     /**
-     * @param iterable<array<string, mixed>|object> $rows
-     * @param object{retained_through_sequence?: int|string, retained_through_hash?: string}|null $anchor
+     * @param  iterable<array<string, mixed>|object>  $rows
+     * @param  object{retained_through_sequence?: int|string, retained_through_hash?: string}|null  $anchor
      * @return array{valid: bool, entries_checked: int, sequence?: int, reason?: string}
      */
     public function verifyRows(
@@ -174,8 +174,7 @@ final class ActivityLogCryptography
         ?object $state,
         ?object $anchor = null,
         bool $entriesBeforeAnchorRemain = false,
-    ): array
-    {
+    ): array {
         if ($entriesBeforeAnchorRemain) {
             return [
                 'valid' => false,
@@ -270,7 +269,7 @@ final class ActivityLogCryptography
     }
 
     /**
-     * @param array<string, mixed>|object $row
+     * @param  array<string, mixed>|object  $row
      */
     public function entryHash(array|object $row): string
     {
@@ -306,7 +305,7 @@ final class ActivityLogCryptography
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     private function collectSearchableValues(array $values, array &$searchable): void
     {

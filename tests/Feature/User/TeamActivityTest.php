@@ -3,8 +3,8 @@
 use App\Models\ImmutableActivity;
 use App\Models\User;
 use App\Services\ActivityLogCryptography;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 test('team registrations and removals are recorded with their reason', function () {
     $admin = User::factory()->create(['role' => 'admin']);

@@ -2,8 +2,8 @@
 
 use App\Models\User;
 use App\Notifications\TwoFactorAuthenticationChanged;
-use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
 

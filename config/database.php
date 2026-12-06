@@ -63,9 +63,9 @@ return [
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
             'dump' => [
-        'dump_binary_path' => env('DB_DUMP_PATH'),
-        'timeout' => 60 * 5,
-    ],
+                'dump_binary_path' => env('DB_DUMP_PATH'),
+                'timeout' => 60 * 5,
+            ],
         ],
 
         'mariadb' => [

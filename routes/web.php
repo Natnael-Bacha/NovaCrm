@@ -24,9 +24,9 @@ use App\Http\Controllers\UnitControllerGet;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserControllerGet;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Spatie\LaravelPasskeys\Http\Controllers\AuthenticateUsingPasskeyController;
 use Spatie\LaravelPasskeys\Http\Controllers\GeneratePasskeyAuthenticationOptionsController;
-use Illuminate\Support\Facades\Storage;
 
 Route::get('/', [AuthController::class, 'showLoginPage'])
     ->name('home');
@@ -197,8 +197,6 @@ Route::middleware(['auth', 'role:agent', 'request.body-limit'])->controller(Agen
 Route::middleware(['auth', 'role:collector', 'request.body-limit'])->controller(CollectorControllerGet::class)->group(function () {
     Route::get('/collector/deals', 'getCollectorDeals')->middleware('throttle:deal-reads')->name('collector.deals');
 });
-
-
 
 Route::get('/test-filebase', function () {
 

@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Connection;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -143,8 +144,8 @@ return new class extends Migration
                     RETURN NEW;
                 END;
                 $$ LANGUAGE plpgsql");
-            $connection->unprepared("CREATE TRIGGER audit_log_retention_state_guard BEFORE INSERT OR UPDATE OR DELETE ON audit_log_retention_state
-                FOR EACH ROW EXECUTE FUNCTION audit_log_retention_state_guard()");
+            $connection->unprepared('CREATE TRIGGER audit_log_retention_state_guard BEFORE INSERT OR UPDATE OR DELETE ON audit_log_retention_state
+                FOR EACH ROW EXECUTE FUNCTION audit_log_retention_state_guard()');
 
             return;
         }
@@ -205,7 +206,7 @@ return new class extends Migration
         }
     }
 
-    private function dropDeleteTrigger(\Illuminate\Database\Connection $connection, string $table): void
+    private function dropDeleteTrigger(Connection $connection, string $table): void
     {
         $driver = $connection->getDriverName();
 
@@ -227,7 +228,7 @@ return new class extends Migration
         }
     }
 
-    private function dropRetentionTriggers(\Illuminate\Database\Connection $connection, string $table): void
+    private function dropRetentionTriggers(Connection $connection, string $table): void
     {
         $driver = $connection->getDriverName();
 

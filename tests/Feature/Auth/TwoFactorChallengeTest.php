@@ -2,8 +2,8 @@
 
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
-use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Features;
+use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
 
 beforeEach(function () {

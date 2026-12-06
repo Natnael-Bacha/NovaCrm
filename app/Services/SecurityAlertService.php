@@ -25,7 +25,7 @@ final class SecurityAlertService
     private const REMINDER_INTERVAL_MINUTES = 15;
 
     /**
-     * @param array<string, mixed> $properties
+     * @param  array<string, mixed>  $properties
      */
     public function handleAuditEvent(
         string $action,
@@ -195,7 +195,7 @@ final class SecurityAlertService
     }
 
     /**
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      */
     private function raiseAlert(
         string $fingerprint,
@@ -240,7 +240,7 @@ final class SecurityAlertService
     }
 
     /**
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      * @return array{SecurityAlert, bool}
      */
     private function persistAlert(

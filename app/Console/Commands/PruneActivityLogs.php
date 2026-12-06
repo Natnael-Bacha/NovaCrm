@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Services\ActivityLogCryptography;
 use App\Models\SecurityAlert;
+use App\Services\ActivityLogCryptography;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 

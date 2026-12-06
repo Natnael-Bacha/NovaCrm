@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Auth;
 final class AuditLogger
 {
     /**
-     * @param array<string, mixed> $properties
+     * @param  array<string, mixed>  $properties
      */
     public function record(
         string $action,
@@ -53,7 +53,7 @@ final class AuditLogger
     }
 
     /**
-     * @param array<string, mixed> $properties
+     * @param  array<string, mixed>  $properties
      * @return array<string, mixed>
      */
     private function sanitizeProperties(array $properties): array

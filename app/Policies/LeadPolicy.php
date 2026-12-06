@@ -18,10 +18,10 @@ class LeadPolicy
     }
 
     public function viewLeadsAsAgent(User $user): bool
-{
-    return $user->role === 'agent';
-        
-}
+    {
+        return $user->role === 'agent';
+
+    }
 
     public function create(User $user): bool
     {

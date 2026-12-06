@@ -4,15 +4,16 @@ use App\Models\ImmutableActivity;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\ActivityLogCryptography;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Queue\Job as QueueJob;
+use Illuminate\Database\QueryException;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\WorkerStarting;
 use Illuminate\Queue\Events\WorkerStopping;
 use Illuminate\Queue\WorkerStopReason;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -252,15 +253,15 @@ test('activity rows are encrypted, immutable before expiry, and their hash chain
         ->and($verification['reason'])->toBe('entry_hash_mismatch')
         ->and(fn () => DB::table('activity_log')->where('id', $activity->id)->update([
             'description' => 'tampered',
-        ]))->toThrow(Illuminate\Database\QueryException::class)
+        ]))->toThrow(QueryException::class)
         ->and(fn () => DB::table('activity_log')->where('id', $activity->id)->delete())
-        ->toThrow(Illuminate\Database\QueryException::class)
+        ->toThrow(QueryException::class)
         ->and(fn () => DB::table('audit_log_chain_state')->where('id', 1)->update([
             'last_sequence' => 0,
             'head_hash' => str_repeat('0', 64),
-        ]))->toThrow(Illuminate\Database\QueryException::class)
+        ]))->toThrow(QueryException::class)
         ->and(fn () => DB::table('audit_log_chain_state')->where('id', 1)->delete())
-        ->toThrow(Illuminate\Database\QueryException::class);
+        ->toThrow(QueryException::class);
 });
 
 test('audit logs are pruned after twelve months and the retained chain stays verifiable', function () {
