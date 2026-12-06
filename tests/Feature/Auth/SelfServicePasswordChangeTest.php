@@ -22,6 +22,24 @@ test('all authenticated roles can open the self service password change form', f
     }
 });
 
+test('opening password change pages does not consume the password submission limit', function () {
+    Cache::flush();
+
+    $user = User::factory()->create(['must_change_password' => false]);
+
+    $this->actingAs($user);
+
+    foreach (range(1, 13) as $attempt) {
+        $this->get(route('password.change'))->assertOk();
+    }
+
+    $this->put(route('password.change.update'), [
+        'current_password' => 'password',
+        'password' => 'SelfService@123',
+        'password_confirmation' => 'SelfService@123',
+    ])->assertRedirect(route('password.change.verify'));
+});
+
 test('a verified user can change their own password after confirming the emailed code', function () {
     $user = User::factory()->create(['must_change_password' => false]);
 

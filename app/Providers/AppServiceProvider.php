@@ -96,6 +96,9 @@ class AppServiceProvider extends ServiceProvider
 
     private function configureResourceApiRateLimiting(): void
     {
+        RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(10)
+            ->by($this->resourceThrottleKey($request, 'password-change')));
+
         foreach (['lead', 'unit', 'deal', 'project', 'action'] as $resource) {
             RateLimiter::for($resource.'-reads', fn (Request $request) => Limit::perMinute(20)
                 ->by($this->resourceThrottleKey($request, $resource)));
